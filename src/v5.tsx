@@ -1281,7 +1281,7 @@ function nextAvailableSessionDate(sessions: { date: string }[], from = new Date(
   return toIsoDate(date)
 }
 
-export function PrivateSessionPage({ songs, sessions, isOwner, eventsPublic, onEventsPublicChange, uniqueEventDates, onCreate, onUpdate, onDelete }: { songs: Song[]; sessions: { id: string; name: string; date: string; description: string; songIds: string[] }[]; isOwner: boolean; eventsPublic: boolean; onEventsPublicChange: (enabled: boolean) => Promise<void>; uniqueEventDates: boolean; onCreate: (session: { id: string; name: string; date: string; description: string; songIds: string[] }) => Promise<{ id: string; name: string; date: string; description: string; songIds: string[] }>; onUpdate: (session: { id: string; name: string; date: string; description: string; songIds: string[] }) => Promise<{ id: string; name: string; date: string; description: string; songIds: string[] }>; onDelete: (sessionId: string) => Promise<void> | void; }) {
+export function PrivateSessionPage({ songs, sessions, isOwner, uniqueEventDates, onCreate, onUpdate, onDelete }: { songs: Song[]; sessions: PrivateSession[]; isOwner: boolean; uniqueEventDates: boolean; onCreate: (session: PrivateSession) => Promise<PrivateSession>; onUpdate: (session: PrivateSession) => Promise<PrivateSession>; onDelete: (sessionId: string) => Promise<void> | void; }) {
   const [selectedId, setSelectedId] = useState(() => sessions[0]?.id ?? '')
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
@@ -1289,12 +1289,13 @@ export function PrivateSessionPage({ songs, sessions, isOwner, eventsPublic, onE
   const [createOpen, setCreateOpen] = useState(false)
   const [createName, setCreateName] = useState('')
   const [createDate, setCreateDate] = useState(() => nextAvailableSessionDate(sessions))
+  const [createIsPublic, setCreateIsPublic] = useState(false)
   const [createError, setCreateError] = useState('')
   const [sessionName, setSessionName] = useState('')
   const [sessionNameError, setSessionNameError] = useState('')
   const [isSavingSessionName, setIsSavingSessionName] = useState(false)
-  const [isSavingEventsVisibility, setIsSavingEventsVisibility] = useState(false)
-  const [eventsVisibilityError, setEventsVisibilityError] = useState('')
+  const [isSavingSessionVisibility, setIsSavingSessionVisibility] = useState(false)
+  const [sessionVisibilityError, setSessionVisibilityError] = useState('')
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const sortedSessions = [...sessions].sort((left, right) => (right.date || '').localeCompare(left.date || ''))
   const requestedSessionId = searchParams.get('session')
@@ -1317,10 +1318,11 @@ export function PrivateSessionPage({ songs, sessions, isOwner, eventsPublic, onE
     }
     setCreateError('')
     try {
-      const created = await onCreate({ id: '', name: createName, date: createDate, description: '', songIds: [] })
+      const created = await onCreate({ id: '', name: createName, date: createDate, description: '', songIds: [], isPublic: createIsPublic })
       setSelectedId(created.id)
       setCreateName('')
       setCreateDate(nextAvailableSessionDate([...sessions, created]))
+      setCreateIsPublic(false)
       setCreateOpen(false)
       navigate(`/private-session?session=${encodeURIComponent(created.id)}`, { replace: true })
     } catch (error) {
@@ -1342,21 +1344,26 @@ export function PrivateSessionPage({ songs, sessions, isOwner, eventsPublic, onE
     }
   }
 
-  const updateEventsVisibility = async (enabled: boolean) => {
-    setIsSavingEventsVisibility(true)
-    setEventsVisibilityError('')
+  const updateSessionVisibility = async (enabled: boolean) => {
+    if (!session || isSavingSessionVisibility) return
+    setIsSavingSessionVisibility(true)
+    setSessionVisibilityError('')
     try {
-      await onEventsPublicChange(enabled)
+      await onUpdate({ ...session, isPublic: enabled })
     } catch (error) {
-      setEventsVisibilityError(error instanceof Error ? error.message : 'Unable to update Events visibility.')
+      setSessionVisibilityError(error instanceof Error ? error.message : 'Unable to update event visibility.')
     } finally {
-      setIsSavingEventsVisibility(false)
+      setIsSavingSessionVisibility(false)
     }
   }
 
-  const publicEventsToggle = isOwner && <label className="private-session-public-toggle">
-    <input type="checkbox" checked={eventsPublic} disabled={isSavingEventsVisibility} onChange={(event) => void updateEventsVisibility(event.target.checked)} />
-    <span>Allow public to view Events</span>
+  const createVisibilityToggle = isOwner && <label className="private-session-public-toggle">
+    <input type="checkbox" checked={createIsPublic} onChange={(event) => setCreateIsPublic(event.target.checked)} />
+    <span>Allow Public to View This Event</span>
+  </label>
+  const sessionVisibilityToggle = isOwner && session && <label className="private-session-public-toggle">
+    <input type="checkbox" checked={session.isPublic === true} disabled={isSavingSessionVisibility} onChange={(event) => void updateSessionVisibility(event.target.checked)} />
+    <span>Allow Public to View This Event</span>
   </label>
 
   useEffect(() => {
@@ -1374,7 +1381,7 @@ export function PrivateSessionPage({ songs, sessions, isOwner, eventsPublic, onE
   }, [session?.id, session?.name])
 
   if (!sortedSessions.length) {
-    return <div className="page"><header className="private-session-header"><div><div className="eyebrow">Scheduled worship</div><h1>Events</h1></div>{isOwner && <div className="private-session-actions">{publicEventsToggle}<button className="primary-button" onClick={() => setCreateOpen((current) => !current)}>Create Event</button></div>}</header>{eventsVisibilityError && <p className="form-error" role="alert">{eventsVisibilityError}</p>}{isOwner && createOpen && <div className="private-session-create-form"><label>Event Name<input value={createName} onChange={(event) => setCreateName(event.target.value)} placeholder="Event" /></label><label>Date<input type="date" value={createDate} onChange={(event) => { setCreateDate(event.target.value); setCreateError('') }} /></label><button className="primary-button" onClick={() => void createSession()} disabled={!createDate}>Create Event</button>{createError && <p className="form-error" role="alert">{createError}</p>}</div>}<div className="empty private-session-empty"><h2>No events available yet.</h2>{isOwner && <p>Create an event to plan a rehearsal, personal set, or any non-Sunday date.</p>}</div></div>
+    return <div className="page"><header className="private-session-header"><div><div className="eyebrow">Scheduled worship</div><h1>Events</h1></div>{isOwner && <div className="private-session-actions"><button className="primary-button" onClick={() => setCreateOpen((current) => !current)}>Create Event</button></div>}</header>{isOwner && createOpen && <div className="private-session-create-form"><label>Event Name<input value={createName} onChange={(event) => setCreateName(event.target.value)} placeholder="Event" /></label><label>Date<input type="date" value={createDate} onChange={(event) => { setCreateDate(event.target.value); setCreateError('') }} /></label>{createVisibilityToggle}<button className="primary-button" onClick={() => void createSession()} disabled={!createDate}>Create Event</button>{createError && <p className="form-error" role="alert">{createError}</p>}</div>}<div className="empty private-session-empty"><h2>No events available yet.</h2>{isOwner && <p>Create an event to plan a rehearsal, personal set, or any non-Sunday date.</p>}</div></div>
   }
 
   const available = songs.filter((song) => !session.songIds.includes(song.id) && song.title.toLowerCase().includes(query.toLowerCase()))
@@ -1391,15 +1398,15 @@ export function PrivateSessionPage({ songs, sessions, isOwner, eventsPublic, onE
           {isOwner && <label className="private-session-date-field">Date<input className="private-session-date-input" type="date" value={session.date} onChange={(event) => { const nextDate = event.target.value; if (nextDate) void onUpdate({ ...session, date: nextDate }); }} aria-label="Event date" /></label>}
         </div>
         <div className="private-session-actions">
-          {publicEventsToggle}
+          {sessionVisibilityToggle}
           <Link className="secondary-button" to={`/event-flow?session=${encodeURIComponent(session.id)}`}>Event Flow</Link>
           {isOwner && <button className="primary-button" onClick={() => setCreateOpen((current) => !current)}>New Event</button>}
           {isOwner && session && <button className="secondary-button" onClick={() => setDeleteDialogOpen(true)} aria-label="Delete event">Delete</button>}
         </div>
       </header>
 
-      {eventsVisibilityError && <p className="form-error" role="alert">{eventsVisibilityError}</p>}
-      {isOwner && createOpen && <div className="private-session-create-form"><label>Event Name<input value={createName} onChange={(event) => setCreateName(event.target.value)} placeholder="Event" /></label><label>Date<input type="date" value={createDate} onChange={(event) => { setCreateDate(event.target.value); setCreateError('') }} /></label><button className="primary-button" onClick={() => void createSession()} disabled={!createDate}>Create Event</button>{createError && <p className="form-error" role="alert">{createError}</p>}</div>}
+      {sessionVisibilityError && <p className="form-error" role="alert">{sessionVisibilityError}</p>}
+      {isOwner && createOpen && <div className="private-session-create-form"><label>Event Name<input value={createName} onChange={(event) => setCreateName(event.target.value)} placeholder="Event" /></label><label>Date<input type="date" value={createDate} onChange={(event) => { setCreateDate(event.target.value); setCreateError('') }} /></label>{createVisibilityToggle}<button className="primary-button" onClick={() => void createSession()} disabled={!createDate}>Create Event</button>{createError && <p className="form-error" role="alert">{createError}</p>}</div>}
 
       <div className="private-session-layout">
         <main className="private-session-songs">

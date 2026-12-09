@@ -1817,6 +1817,23 @@ nav {
 .private-session-create-form label { margin-top: 0; flex: 1; }
 .private-session-create-form label:nth-child(2) { flex: 0 0 190px; }
 .private-session-create-form button { flex-shrink: 0; }
+.private-session-create-form .private-session-public-toggle {
+  display: flex;
+  flex: 0 0 auto;
+  align-self: center;
+  color: var(--ink);
+  font: 500 12px 'DM Sans', sans-serif;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.private-session-create-form .private-session-public-toggle input {
+  width: 13px;
+  min-width: 13px;
+  height: 13px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
 
 .private-session-selector,
 .sunday-selector {

@@ -11,7 +11,6 @@ export type SharedSnapshot = {
   eventFlows: Record<string, string[]>
   worshipFlowStartingChords: Record<string, Record<string, string>>
   eventFlowStartingChords: Record<string, Record<string, string>>
-  eventsPublic: boolean
 }
 
 type DbSong = {
@@ -45,6 +44,7 @@ type DbPrivateSession = {
   name: string
   session_date: string
   description: string
+  is_public: boolean
 }
 
 type DbPrivateSessionSong = {
@@ -168,11 +168,10 @@ async function selectSongById(songId: string) {
 
 export async function loadSharedSnapshot(): Promise<SharedSnapshot> {
   const client = requireSupabase()
-  const [sundayWithCapoResult, worshipFlowResult, eventFlowResult, eventsVisibilityResult] = await Promise.all([
+  const [sundayWithCapoResult, worshipFlowResult, eventFlowResult] = await Promise.all([
     client.from('sundays').select('id,name,service_date,description,sunday_songs(song_id,position,starting_chord_override,capo_override)').order('service_date', { ascending: false }),
     client.from('worship_flow_songs').select('sunday_id,song_id,position').order('position'),
     client.from('event_flow_songs').select('private_session_id,song_id,position').order('position'),
-    client.from('app_settings').select('events_public').eq('id', true).maybeSingle(),
   ])
   const sundaysResult = sundayWithCapoResult.error && isMissingCapoOverrideColumn(sundayWithCapoResult.error)
     ? await client.from('sundays').select('id,name,service_date,description,sunday_songs(song_id,position,starting_chord_override)').order('service_date', { ascending: false })
@@ -180,10 +179,6 @@ export async function loadSharedSnapshot(): Promise<SharedSnapshot> {
   throwIfError(sundaysResult.error, 'Unable to load Sunday schedule.')
   throwIfError(worshipFlowResult.error, 'Unable to load Worship Flow. Apply the approved Worship Flow database migration.')
   throwIfError(eventFlowResult.error, 'Unable to load Event Flow. Apply the approved Event Flow database migration.')
-  if (eventsVisibilityResult.error && !isMissingTable(eventsVisibilityResult.error, 'app_settings')) {
-    throwIfError(eventsVisibilityResult.error, 'Unable to load Events visibility.')
-  }
-  const eventsPublic = !eventsVisibilityResult.error && eventsVisibilityResult.data?.events_public === true
   const [worshipFlowOccurrencesWithChords, eventFlowOccurrencesWithChords] = await Promise.all([
     client.from('worship_flow_song_occurrences').select('sunday_id,song_id,position,starting_chord_override').order('position'),
     client.from('event_flow_song_occurrences').select('private_session_id,song_id,position,starting_chord_override').order('position'),
@@ -211,7 +206,7 @@ export async function loadSharedSnapshot(): Promise<SharedSnapshot> {
 
   let privateSessions: PrivateSession[] = []
   try {
-    const privateSessionsResult = await client.from('private_sessions').select('id,name,session_date,description').order('session_date', { ascending: false })
+    const privateSessionsResult = await client.from('private_sessions').select('id,name,session_date,description,is_public').order('session_date', { ascending: false })
     if (privateSessionsResult.error) {
       if (!isMissingTable(privateSessionsResult.error, 'private_sessions')) throwIfError(privateSessionsResult.error, 'Unable to load Events.')
     } else {
@@ -256,6 +251,7 @@ export async function loadSharedSnapshot(): Promise<SharedSnapshot> {
           name: session.name,
           date: session.session_date,
           description: session.description,
+          isPublic: Boolean(session.is_public),
           songIds: assignedSongs.map((item) => item.song_id),
           startingChordOverrides: Object.fromEntries(assignedSongs.filter((item) => item.starting_chord_override).map((item) => [item.song_id, item.starting_chord_override as string])),
           capoOverrides: Object.fromEntries(assignedSongs.filter((item) => item.capo_override != null).map((item) => [item.song_id, item.capo_override as number])),
@@ -303,18 +299,7 @@ export async function loadSharedSnapshot(): Promise<SharedSnapshot> {
     eventFlows[item.private_session_id].push(item.song_id)
     if (item.starting_chord_override) (eventFlowStartingChords[item.private_session_id] ??= {})[String(occurrenceIndex)] = item.starting_chord_override
   }
-  return { songs, setlists, privateSessions, worshipFlows, eventFlows, worshipFlowStartingChords, eventFlowStartingChords, eventsPublic }
-}
-
-export async function setEventsPublic(eventsPublic: boolean) {
-  const client = requireSupabase()
-  const { data, error } = await client.from('app_settings')
-    .update({ events_public: eventsPublic })
-    .eq('id', true)
-    .select('events_public')
-    .maybeSingle()
-  throwIfError(error, 'Unable to update Events visibility.')
-  if (!data || data.events_public !== eventsPublic) throw new Error('Events visibility was updated but could not be verified.')
+  return { songs, setlists, privateSessions, worshipFlows, eventFlows, worshipFlowStartingChords, eventFlowStartingChords }
 }
 
 export async function setWorshipFlowSongStartingChord(sundayId: string, position: number, songId: string, startingChord: string | null) {
@@ -607,6 +592,7 @@ export async function upsertPrivateSession(session: PrivateSession): Promise<Pri
     name: session.name || 'Event',
     session_date: date,
     description: session.description || '',
+    is_public: session.isPublic,
   }
 
   try {
