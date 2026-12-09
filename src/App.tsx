@@ -59,6 +59,7 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState(supabaseConfigured)
   const [dataLoading, setDataLoading] = useState(supabaseConfigured)
   const [error, setError] = useState('')
+  const sharedSnapshotGeneration = useRef(0)
   const location = useLocation()
   const navigate = useNavigate()
   const mainRef = useRef<HTMLElement | null>(null)
@@ -68,6 +69,32 @@ export default function App() {
   const worshipFlowCapos = Object.fromEntries(setlists.map((setlist) => [setlist.id, setlist.capoOverrides ?? {}]))
   const eventFlowCapos = Object.fromEntries(privateSessions.map((session) => [session.id, session.capoOverrides ?? {}]))
   const currentScrollSection = scrollSection(location.pathname, location.search)
+
+  const applySharedSnapshot = (snapshot: Awaited<ReturnType<typeof loadSharedSnapshot>>) => {
+    setSongs(snapshot.songs)
+    setSetlists(snapshot.setlists)
+    setPrivateSessions(snapshot.privateSessions)
+    setWorshipFlows(snapshot.worshipFlows)
+    setEventFlows(snapshot.eventFlows)
+    setWorshipFlowStartingChords(snapshot.worshipFlowStartingChords)
+    setEventFlowStartingChords(snapshot.eventFlowStartingChords)
+    setEventsPublic(snapshot.eventsPublic)
+  }
+
+  const refreshShared = async () => {
+    const generation = ++sharedSnapshotGeneration.current
+    try {
+      const snapshot = await loadSharedSnapshot()
+      if (generation === sharedSnapshotGeneration.current) {
+        applySharedSnapshot(snapshot)
+        setDataLoading(false)
+      }
+      return snapshot
+    } catch (loadError) {
+      if (generation === sharedSnapshotGeneration.current) setDataLoading(false)
+      throw loadError
+    }
+  }
 
   useEffect(() => {
     const main = mainRef.current
@@ -98,15 +125,20 @@ export default function App() {
     }
 
     let active = true
+    let authChangeGeneration = 0
     const loadSession = async () => {
+      const request = authChangeGeneration
       const { data, error: sessionError } = await client.auth.getSession()
       if (sessionError) {
-        if (active) setError(sessionError.message)
+        if (active && request === authChangeGeneration) setError(sessionError.message)
       } else if (active) {
         try {
-          setRole(await getUserRole(data.session?.user.id))
+          const nextRole = await getUserRole(data.session?.user.id)
+          if (request === authChangeGeneration) setRole(nextRole)
         } catch (roleError) {
-          setError(roleError instanceof Error ? roleError.message : 'Unable to load account role.')
+          if (request === authChangeGeneration) {
+            setError(roleError instanceof Error ? roleError.message : 'Unable to load account role.')
+          }
         }
       }
       if (active) setAuthLoading(false)
@@ -114,10 +146,22 @@ export default function App() {
     void loadSession()
 
     const { data: listener } = client.auth.onAuthStateChange((_event, session) => {
-      void getUserRole(session?.user.id).then((nextRole) => {
-        if (active) setRole(nextRole)
-      }).catch((roleError) => {
-        if (active) setError(roleError instanceof Error ? roleError.message : 'Unable to load account role.')
+      const request = ++authChangeGeneration
+      sharedSnapshotGeneration.current += 1
+      setDataLoading(true)
+      window.setTimeout(() => {
+        if (!active || request !== authChangeGeneration) return
+        void getUserRole(session?.user.id).then(async (nextRole) => {
+          if (!active || request !== authChangeGeneration) return
+          setRole(nextRole)
+          await refreshShared()
+          if (active && request === authChangeGeneration) setError('')
+        }).catch((roleError) => {
+          if (active && request === authChangeGeneration) {
+            setError(roleError instanceof Error ? roleError.message : 'Unable to load account role.')
+            setDataLoading(false)
+          }
+        })
       })
     })
     return () => {
@@ -129,20 +173,16 @@ export default function App() {
   useEffect(() => {
     if (!supabaseConfigured) return
     let active = true
+    const generation = ++sharedSnapshotGeneration.current
     void loadSharedSnapshot().then((snapshot) => {
-      if (!active) return
-      setSongs(snapshot.songs)
-      setSetlists(snapshot.setlists)
-      setPrivateSessions(snapshot.privateSessions)
-      setWorshipFlows(snapshot.worshipFlows)
-      setEventFlows(snapshot.eventFlows)
-      setWorshipFlowStartingChords(snapshot.worshipFlowStartingChords)
-      setEventFlowStartingChords(snapshot.eventFlowStartingChords)
-      setEventsPublic(snapshot.eventsPublic)
+      if (!active || generation !== sharedSnapshotGeneration.current) return
+      applySharedSnapshot(snapshot)
     }).catch((loadError) => {
-      if (active) setError(loadError instanceof Error ? loadError.message : 'Unable to load shared content.')
+      if (active && generation === sharedSnapshotGeneration.current) {
+        setError(loadError instanceof Error ? loadError.message : 'Unable to load shared content.')
+      }
     }).finally(() => {
-      if (active) setDataLoading(false)
+      if (active && generation === sharedSnapshotGeneration.current) setDataLoading(false)
     })
     return () => { active = false }
   }, [setSongs, setSetlists, setPrivateSessions, setWorshipFlows, setEventFlows, setWorshipFlowStartingChords, setEventFlowStartingChords])
@@ -196,19 +236,6 @@ export default function App() {
       void client.removeChannel(channel)
     }
   }, [setSongs, setSetlists, setPrivateSessions, setWorshipFlows, setEventFlows, setWorshipFlowStartingChords, setEventFlowStartingChords])
-
-  const refreshShared = async () => {
-    const snapshot = await loadSharedSnapshot()
-    setSongs(snapshot.songs)
-    setSetlists(snapshot.setlists)
-    setPrivateSessions(snapshot.privateSessions)
-    setWorshipFlows(snapshot.worshipFlows)
-    setEventFlows(snapshot.eventFlows)
-    setWorshipFlowStartingChords(snapshot.worshipFlowStartingChords)
-    setEventFlowStartingChords(snapshot.eventFlowStartingChords)
-    setEventsPublic(snapshot.eventsPublic)
-    return snapshot
-  }
 
   const saveSong = async (song: Song) => {
     const normalized = normalizeSong(song)

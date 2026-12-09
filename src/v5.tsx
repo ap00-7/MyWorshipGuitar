@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type TouchEvent } from 'react'
 import { ArrowDown, ArrowUp, CalendarDays, ChevronLeft, ChevronRight, Copy, GripVertical, Image as ImageIcon, Info, Moon, Plus, Save, Search, Sun, Trash2, Upload, X } from 'lucide-react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { parseImportedChordText, readChordSheetImage } from './chordImport'
 import { capoShapeKey, chooseBestGuitar2Option, chooseDisplayedSunday, findSongTitleMatches, formatSundayDateParts, formatSundayTitle, formatTransposedChordLine, generateCompatibleGuitar2Options, guitar2ProgressionAtCapo, isIsoDate, isSundayIso, keyOptions, nextUnusedSundayIso, normalizeKey, normalizeSongTitle, noteIndex, parseChordProgression, shiftKey, simplifyChord, sortSongsByTitle, soundingKey, startingChordOptions, suggestGuitar2Arrangement, suggestGuitar2Progression, toIsoDate, transposeChord, transposeProgressionText, type Notation } from './music'
 import type { PrivateSession, Section, Settings, Setlist, Song } from './data'
@@ -298,7 +298,7 @@ export function SongLibrary({ songs, onCreate, onDuplicate, onDelete, isOwner }:
             </Link>
 
             {isOwner && <div className="v5-card-actions">
-              <Link className="text-button" to={`/songs/${song.id}/edit`}>Edit</Link>
+              <Link className="text-button" to={`/songs/${song.id}/edit`} state={{ returnTo: '/songs' }}>Edit</Link>
               <button aria-label="Duplicate song" className="icon-button subtle" onClick={() => void Promise.resolve(onDuplicate(song)).catch((error) => window.alert(error instanceof Error ? error.message : 'Unable to duplicate song.'))}><Copy size={15} /></button>
               <button aria-label="Delete song" className="icon-button subtle" onClick={() => setSongToDelete(song)}><Trash2 size={15} /></button>
             </div>}
@@ -327,6 +327,7 @@ export function SongLibrary({ songs, onCreate, onDuplicate, onDelete, isOwner }:
 export function SongPage({ songs, setlists, privateSessions, settings, isOwner, onSetStartingChord, onSetCapo }: { songs: Song[]; setlists: Setlist[]; privateSessions: PrivateSession[]; settings: Settings; isOwner: boolean; onSetStartingChord: (context: 'sunday' | 'private-session', contextId: string, songId: string, startingChord: string | null) => Promise<void>; onSetCapo: (context: 'sunday' | 'private-session', contextId: string, songId: string, capo: number | null) => Promise<void> }) {
   const { songId } = useParams()
   const [searchParams] = useSearchParams()
+  const location = useLocation()
   const navigate = useNavigate()
   const song = songs.find((item) => item.id === songId)
   const requestedContext = searchParams.get('context')
@@ -515,7 +516,11 @@ export function SongPage({ songs, setlists, privateSessions, settings, isOwner, 
           </div>
         </div>
         <div className="song-header-actions">
-          {isOwner && <Link className="secondary-button" to={`/songs/${song.id}/edit`}>Edit</Link>}
+          {isOwner && <Link
+            className="secondary-button"
+            to={`/songs/${song.id}/edit${location.search}`}
+            state={{ returnTo: context === 'songs' ? '/songs' : `${location.pathname}${location.search}` }}
+          >Edit</Link>}
           {canSetStartingChord && <button className="secondary-button" onClick={() => { setPendingStartingChord(savedStartingChord ?? song.key); setStartingChordError(''); setStartingChordEditorOpen((open) => !open) }}>Set Starting Chord</button>}
           {canSetStartingChord && <button className="secondary-button" onClick={() => { setPendingCapo(savedCapo ?? null); setCapoError(''); setCapoEditorOpen((open) => !open) }}>Set Capo</button>}
         </div>
@@ -649,6 +654,7 @@ function Empty({ title }: { title: string }) {
 
 export function SongEditor({ songs, onSave, onDelete }: { songs: Song[]; onSave: (song: Song) => Promise<Song>; onDelete: (song: Song) => void | Promise<void> }) {
   const { songId } = useParams()
+  const location = useLocation()
   const navigate = useNavigate()
   const existing = songs.find((song) => song.id === songId)
   const blankSection = (): Section => ({ id: editorKey(), name: '', chordText: '', guitar2ChordText: '' })
@@ -797,7 +803,11 @@ export function SongEditor({ songs, onSave, onDelete }: { songs: Song[]; onSave:
       if (!saved?.id) {
         throw new Error('Song save did not return a database id.')
       }
-      navigate(`/songs/${saved.id}`)
+      const navigationState = location.state as { returnTo?: unknown } | null
+      const returnTo = typeof navigationState?.returnTo === 'string'
+        ? navigationState.returnTo
+        : `/songs/${saved.id}${location.search}`
+      navigate(returnTo)
     } catch (error) {
       console.error('Song save failed', error)
       window.alert(error instanceof Error ? error.message : 'Unable to save song. Please try again.')
