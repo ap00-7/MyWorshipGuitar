@@ -1281,8 +1281,7 @@ function nextAvailableSessionDate(sessions: { date: string }[], from = new Date(
   return toIsoDate(date)
 }
 
-export function PrivateSessionPage({ songs, sessions, isOwner, uniqueEventDates, onCreate, onUpdate, onDelete }: { songs: Song[]; sessions: PrivateSession[]; isOwner: boolean; uniqueEventDates: boolean; onCreate: (session: PrivateSession) => Promise<PrivateSession>; onUpdate: (session: PrivateSession) => Promise<PrivateSession>; onDelete: (sessionId: string) => Promise<void> | void; }) {
-  const [selectedId, setSelectedId] = useState(() => sessions[0]?.id ?? '')
+export function PrivateSessionPage({ songs, sessions, isOwner, uniqueEventDates, selectedEventId, onSelectedEventIdChange, onCreate, onUpdate, onDelete }: { songs: Song[]; sessions: PrivateSession[]; isOwner: boolean; uniqueEventDates: boolean; selectedEventId: string; onSelectedEventIdChange: (eventId: string) => void; onCreate: (session: PrivateSession) => Promise<PrivateSession>; onUpdate: (session: PrivateSession) => Promise<PrivateSession>; onDelete: (sessionId: string) => Promise<void> | void; }) {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
@@ -1297,13 +1296,21 @@ export function PrivateSessionPage({ songs, sessions, isOwner, uniqueEventDates,
   const [isSavingSessionVisibility, setIsSavingSessionVisibility] = useState(false)
   const [sessionVisibilityError, setSessionVisibilityError] = useState('')
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+  const sessionNameEventId = useRef<string | null>(null)
+  const sessionNameDirty = useRef(false)
   const sortedSessions = [...sessions].sort((left, right) => (right.date || '').localeCompare(left.date || ''))
   const requestedSessionId = searchParams.get('session')
-  const sessionForReorder = sortedSessions.find((item) => item.id === requestedSessionId) ?? sortedSessions.find((item) => item.id === selectedId) ?? sortedSessions[0]
+  const defaultSession = [...sortedSessions]
+    .sort((left, right) => (left.date || '').localeCompare(right.date || ''))
+    .find((item) => item.date >= toIsoDate(new Date()))
+    ?? sortedSessions[0]
+  const session = sortedSessions.find((item) => item.id === requestedSessionId)
+    ?? sortedSessions.find((item) => item.id === selectedEventId)
+    ?? defaultSession
+  const sessionForReorder = session
   const eventReordering = useSongReordering(sessionForReorder?.songIds ?? [], isOwner, (songIds) => {
     if (sessionForReorder) void onUpdate({ ...sessionForReorder, songIds })
   })
-  const session = sortedSessions.find((item) => item.id === requestedSessionId) ?? sortedSessions.find((item) => item.id === selectedId) ?? sortedSessions[0]
 
   const formatSessionDate = (value: string) => {
     const date = new Date(`${value}T00:00:00`)
@@ -1319,7 +1326,7 @@ export function PrivateSessionPage({ songs, sessions, isOwner, uniqueEventDates,
     setCreateError('')
     try {
       const created = await onCreate({ id: '', name: createName, date: createDate, description: '', songIds: [], isPublic: createIsPublic })
-      setSelectedId(created.id)
+      onSelectedEventIdChange(created.id)
       setCreateName('')
       setCreateDate(nextAvailableSessionDate([...sessions, created]))
       setCreateIsPublic(false)
@@ -1337,6 +1344,7 @@ export function PrivateSessionPage({ songs, sessions, isOwner, uniqueEventDates,
     try {
       const saved = await onUpdate({ ...session, name: sessionName.trim() || 'Event' })
       setSessionName(saved.name)
+      sessionNameDirty.current = false
     } catch (saveError) {
       setSessionNameError(saveError instanceof Error ? saveError.message : 'Unable to save the event name.')
     } finally {
@@ -1367,17 +1375,21 @@ export function PrivateSessionPage({ songs, sessions, isOwner, uniqueEventDates,
   </label>
 
   useEffect(() => {
-    if (!sortedSessions.length) {
-      setSelectedId('')
+    if (!session) {
+      if (selectedEventId) onSelectedEventIdChange('')
       return
     }
-    const requestedId = searchParams.get('session')
-    if (requestedId && sortedSessions.some((item) => item.id === requestedId) && requestedId !== selectedId) setSelectedId(requestedId)
-    else if (!selectedId || !sortedSessions.some((item) => item.id === selectedId)) setSelectedId(sortedSessions[0].id)
-  }, [searchParams, selectedId, sortedSessions])
+    if (session.id !== selectedEventId) onSelectedEventIdChange(session.id)
+  }, [selectedEventId, onSelectedEventIdChange, session])
 
   useEffect(() => {
-    setSessionName(session?.name ?? '')
+    if (sessionNameEventId.current !== (session?.id ?? null)) {
+      sessionNameEventId.current = session?.id ?? null
+      sessionNameDirty.current = false
+      setSessionName(session?.name ?? '')
+    } else if (!sessionNameDirty.current) {
+      setSessionName(session?.name ?? '')
+    }
   }, [session?.id, session?.name])
 
   if (!sortedSessions.length) {
@@ -1393,8 +1405,8 @@ export function PrivateSessionPage({ songs, sessions, isOwner, uniqueEventDates,
           <div className="eyebrow">Flexible schedule</div>
           <h1>Events</h1>
           <h2 className="private-session-event-name">{session.name || 'Event'}</h2>
-          <select className="private-session-selector" value={session.id} onChange={(event) => { const nextId = event.target.value; setSelectedId(nextId); navigate(`/private-session?session=${encodeURIComponent(nextId)}`, { replace: true }) }} aria-label="Select event date">{sortedSessions.map((item) => <option key={item.id} value={item.id}>{formatSessionDate(item.date)}</option>)}</select>
-          {isOwner && <label className="private-session-name-field">Event Name<input type="text" value={sessionName} placeholder="Event" onChange={(event) => { setSessionName(event.target.value); setSessionNameError('') }} /><button type="button" className="secondary-button" onClick={() => void saveSessionName()} disabled={isSavingSessionName}>{isSavingSessionName ? 'Saving...' : 'Save'}</button>{sessionNameError && <span className="form-error" role="alert">{sessionNameError}</span>}</label>}
+          <select className="private-session-selector" value={session.id} onChange={(event) => { const nextId = event.target.value; onSelectedEventIdChange(nextId); navigate(`/private-session?session=${encodeURIComponent(nextId)}`, { replace: true }) }} aria-label="Select event date">{sortedSessions.map((item) => <option key={item.id} value={item.id}>{formatSessionDate(item.date)}</option>)}</select>
+          {isOwner && <label className="private-session-name-field">Event Name<input type="text" value={sessionName} placeholder="Event" onChange={(event) => { setSessionName(event.target.value); sessionNameDirty.current = true; setSessionNameError('') }} /><button type="button" className="secondary-button" onClick={() => void saveSessionName()} disabled={isSavingSessionName}>{isSavingSessionName ? 'Saving...' : 'Save'}</button>{sessionNameError && <span className="form-error" role="alert">{sessionNameError}</span>}</label>}
           {isOwner && <label className="private-session-date-field">Date<input className="private-session-date-input" type="date" value={session.date} onChange={(event) => { const nextDate = event.target.value; if (nextDate) void onUpdate({ ...session, date: nextDate }); }} aria-label="Event date" /></label>}
         </div>
         <div className="private-session-actions">

@@ -57,8 +57,10 @@ export default function App() {
   const [role, setRole] = useState<UserRole>('user')
   const [authLoading, setAuthLoading] = useState(supabaseConfigured)
   const [dataLoading, setDataLoading] = useState(supabaseConfigured)
+  const [selectedEventId, setSelectedEventId] = useState('')
   const [error, setError] = useState('')
   const sharedSnapshotGeneration = useRef(0)
+  const authUserId = useRef<string | null>(null)
   const location = useLocation()
   const navigate = useNavigate()
   const mainRef = useRef<HTMLElement | null>(null)
@@ -130,6 +132,7 @@ export default function App() {
       if (sessionError) {
         if (active && request === authChangeGeneration) setError(sessionError.message)
       } else if (active) {
+        if (request === authChangeGeneration) authUserId.current = data.session?.user.id ?? null
         try {
           const nextRole = await getUserRole(data.session?.user.id)
           if (request === authChangeGeneration) setRole(nextRole)
@@ -143,10 +146,14 @@ export default function App() {
     }
     void loadSession()
 
-    const { data: listener } = client.auth.onAuthStateChange((_event, session) => {
+    const { data: listener } = client.auth.onAuthStateChange((event, session) => {
+      const nextUserId = session?.user.id ?? null
+      const previousUserId = authUserId.current
+      authUserId.current = nextUserId
+      if (event === 'INITIAL_SESSION' || nextUserId === previousUserId) return
+
       const request = ++authChangeGeneration
       sharedSnapshotGeneration.current += 1
-      setDataLoading(true)
       window.setTimeout(() => {
         if (!active || request !== authChangeGeneration) return
         void getUserRole(session?.user.id).then(async (nextRole) => {
@@ -562,7 +569,7 @@ export default function App() {
           <Route path="/sunday" element={<SundayPageV5 songs={songs} setlists={setlists} settings={settings} onCreate={createSetlist} onUpdate={updateSetlist} onDuplicate={duplicateSetlist} onDelete={removeSunday} isOwner={isOwner} />} />
           <Route path="/worship-flow" element={<WorshipFlowPage songs={songs} setlists={setlists} worshipFlows={worshipFlows} startingChords={worshipFlowStartingChords} capoOverrides={worshipFlowCapos} onStartingChordChange={(sundayId, occurrenceIndex, songId, key) => { void updateFlowStartingChord('worship', sundayId, occurrenceIndex, songId, key).catch(() => undefined) }} onStartingChordReset={(sundayId, occurrenceIndex, songId) => { void updateFlowStartingChord('worship', sundayId, occurrenceIndex, songId, null).catch(() => undefined) }} settings={settings} fontScale={worshipFlowFontScale} onFontScale={setWorshipFlowFontScale} isOwner={isOwner} onSaveFlow={updateWorshipFlow} />} />
           <Route path="/event-flow" element={canViewEvents ? <EventFlowPage key={location.search} songs={songs} sessions={privateSessions} eventFlows={eventFlows} startingChords={eventFlowStartingChords} capoOverrides={eventFlowCapos} onStartingChordChange={(sessionId, occurrenceIndex, songId, key) => { void updateFlowStartingChord('event', sessionId, occurrenceIndex, songId, key).catch(() => undefined) }} onStartingChordReset={(sessionId, occurrenceIndex, songId) => { void updateFlowStartingChord('event', sessionId, occurrenceIndex, songId, null).catch(() => undefined) }} settings={settings} fontScale={eventFlowFontScale} onFontScale={setEventFlowFontScale} isOwner={isOwner} onSaveFlow={updateEventFlow} /> : <Navigate to="/" replace />} />
-          <Route path="/private-session" element={canViewEvents ? <PrivateSessionPage songs={songs} sessions={privateSessions} isOwner={isOwner} uniqueEventDates={supabaseConfigured} onCreate={savePrivateSession} onUpdate={savePrivateSession} onDelete={async (sessionId) => { if (supabaseConfigured) { await deletePrivateSession(sessionId); await refreshShared() } else { setPrivateSessions((current) => current.filter((item) => item.id !== sessionId)); setEventFlows((current) => { const next = { ...current }; delete next[sessionId]; return next }); setEventFlowStartingChords((current) => { const next = { ...current }; delete next[sessionId]; return next }) } }} /> : <Navigate to="/" replace />} />
+          <Route path="/private-session" element={canViewEvents ? <PrivateSessionPage songs={songs} sessions={privateSessions} isOwner={isOwner} uniqueEventDates={supabaseConfigured} selectedEventId={selectedEventId} onSelectedEventIdChange={setSelectedEventId} onCreate={savePrivateSession} onUpdate={savePrivateSession} onDelete={async (sessionId) => { if (supabaseConfigured) { await deletePrivateSession(sessionId); await refreshShared() } else { setPrivateSessions((current) => current.filter((item) => item.id !== sessionId)); setEventFlows((current) => { const next = { ...current }; delete next[sessionId]; return next }); setEventFlowStartingChords((current) => { const next = { ...current }; delete next[sessionId]; return next }) } }} /> : <Navigate to="/" replace />} />
           <Route path="/settings" element={<SettingsPageV5 settings={settings} onSettings={setSettings} />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/owner" element={<OwnerLogin />} />
