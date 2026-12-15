@@ -1242,32 +1242,75 @@ export function AboutPage() {
         <Link className="secondary-button about-back-link" to="/settings"><ChevronLeft size={16} aria-hidden="true" />Back to Settings</Link>
       </header>
 
-      <p className="about-intro">Worship Guitar brings a shared song library, chord-sheet tools, and service planning together in a responsive app for worship services, rehearsals, and other events.</p>
+      <p className="about-intro">Worship Guitar is a chord-sheet library and planning tool for worship services, rehearsals, and other events. It brings songs, Sunday schedules, Events, and separate performance orders together in one responsive app. This guide describes what each area does, which changes are saved, and how shared access works.</p>
 
       <div className="about-sections">
         <section className="about-section">
-          <h2>Songs and service planning</h2>
+          <h2>Getting around</h2>
           <ul>
-            <li><strong>Songs Library:</strong> Search shared songs by title, starting chord, or chord progression. The owner can add, edit, duplicate, and delete songs.</li>
-            <li><strong>Song Editor:</strong> Arrange chord lines into labelled sections, set the starting chord and capo, and add notes or a YouTube reference. Upload a chord-chart image to detect chord rows and section headings; lyrics are filtered out, and the preview can be reviewed and edited before import.</li>
-            <li><strong>Sunday Schedule:</strong> Add songs to service dates, reorder them with drag and drop, and duplicate a previous Sunday schedule.</li>
-            <li><strong>Worship Flow:</strong> Choose, reorder, and duplicate songs from a Sunday schedule for a separate performance order. Set a starting chord for each copy and restore the original when needed.</li>
-            <li><strong>Events:</strong> The owner can create dated events, assign and reorder songs, and choose whether Events are visible to the public.</li>
-            <li><strong>Event Flow:</strong> Build an independent performance order for an event, duplicate songs, adjust each copy’s starting chord, and open supported chord diagrams.</li>
+            <li><strong>Home:</strong> See the current Sunday schedule, jump to Sunday planning, add a song if you are the owner, and open recently added songs.</li>
+            <li><strong>Songs:</strong> Search the library and open a song's chord sheet. The owner can create, edit, duplicate, or delete songs.</li>
+            <li><strong>Sunday:</strong> View a dated Sunday service, its song list, and its separate Worship Flow.</li>
+            <li><strong>Events:</strong> View events that are public or, when signed in as the owner, all events. An event has its own song list and Event Flow.</li>
+            <li><strong>Settings:</strong> Choose the app theme or open this guide. Performance display-size controls are located on the relevant song or Flow screen.</li>
           </ul>
         </section>
 
         <section className="about-section">
-          <h2>Chord and performance tools</h2>
-          <p>Song sheets include Guitar 1 and Guitar 2 views. Transpose chords by semitone, choose a starting chord, and set a capo. Guitar 2 can suggest a key- and capo-compatible arrangement, which the owner can customize. Chord-chart images and section labels remain available with the saved song.</p>
-          <p>Worship Flow and Event Flow show compact chord sheets with per-song starting chords and adjustable chord size. In Event Flow, supported chords can open a guitar diagram with fingering, notes, and difficulty. Performance screens are responsive and request that compatible devices keep the screen awake.</p>
+          <h2>Building the song library</h2>
+          <p>Each song stores a title, original starting chord, capo settings, chord sections, optional performance notes, an optional YouTube reference, and an optional chord-chart image. The editor lets the owner add, label, duplicate, remove, and reorder sections; chord text is entered in each section. Guitar 2 chord text can be left to the app's suggested arrangement or customized in the editor.</p>
+          <p>To bring in a printed chart, upload a PNG, JPG, or WEBP image. The app attempts English text recognition, identifies likely section headings and chord lines, and presents the detected text for review and editing before import. Recognition can misread chord names or timing marks, so check the preview before importing. The image can also be kept as part of the song and displayed on its chord sheet.</p>
+          <p>Saving a song writes the edited song information; merely changing the displayed key while reading a song does not rewrite its saved chord text. The YouTube reference opens separately from the app.</p>
         </section>
 
         <section className="about-section">
-          <h2>Settings and shared access</h2>
-          <p>Choose a light or dark theme in Settings. Chord-size controls are available on song sheets and in both Flow performance views. These preferences are stored in your browser.</p>
-          <p>With Supabase configured, shared songs, schedules, events, and flows synchronize through the database, with live refreshes for supported updates. The authenticated owner manages shared content; viewers can browse without management controls. Database permissions enforce owner-only changes.</p>
-          <p>Without Supabase configuration, the app uses a local demo fallback for the interface. It does not provide secure shared authentication or owner management.</p>
+          <h2>Reading and adjusting a chord sheet</h2>
+          <ul>
+            <li><strong>Continuous chord view:</strong> Sections and chord lines are shown in one scrollable sheet. Chords are the focus; lyrics are not displayed.</li>
+            <li><strong>Transpose:</strong> Use the key selector or −1 / +1 to change the displayed key by semitone. Original returns to the song's original key for the current view.</li>
+            <li><strong>Guitar 1 and Guitar 2:</strong> Switch between the song's chord shapes and a compatible Guitar 2 arrangement. Guitar 2 options account for the selected key and capo; owner-edited custom Guitar 2 chords are used when present.</li>
+            <li><strong>Chord size:</strong> Use A− and A+ on the song sheet to adjust its chord text for that view. This control is separate from the Flow size controls.</li>
+            <li><strong>Context-specific settings:</strong> When a song is opened from a Sunday or Event, the owner can set a starting chord or capo for that assignment. These settings apply to that schedule or event, not to the song everywhere. Resetting or clearing the override returns to the song's original setting.</li>
+            <li><strong>Moving through a set:</strong> When opened from a Sunday or Event, use the back control to return to that schedule; on supported touch devices, horizontal swipes can move between its assigned songs.</li>
+          </ul>
+          <p>Key and capo choices on an assignment are saved separately from the song's master chord sheet. This allows one song to use different starting chords or capos in different services.</p>
+        </section>
+
+        <section className="about-section">
+          <h2>Sunday schedules and Events</h2>
+          <p>A Sunday schedule is the service's assigned song list. The owner can select a Sunday date, add songs from the library, remove songs, and reorder the list. A new Sunday can be created, and an existing schedule can be duplicated to start another one. The Sunday Flow is managed separately, so its performance order does not change the service's assigned-song list.</p>
+          <p>Events are for dated plans other than Sunday services. The owner can create an event, change its name or date, add or remove songs, and reorder them. The event selector initially chooses the nearest upcoming date; if all events are in the past, it chooses the most recent past event. The current choice is retained while moving around the app, and song links return to the event they came from.</p>
+          <p>The owner can enable public viewing for an Event. Public visitors can see only Events marked public; the owner can see and manage all Events. Event visibility does not grant visitors permission to edit its content.</p>
+        </section>
+
+        <section className="about-section">
+          <h2>Worship Flow and Event Flow</h2>
+          <p>A Flow is a performance order, separate from the Sunday or Event's assigned-song list. It can include selected assigned songs, in an order chosen for performing. The owner opens <strong>Manage flow</strong> to include or remove songs, move songs up or down, and add another copy of a song. Flow list changes save automatically. Editing a Flow does not reorder the underlying Sunday or Event schedule.</p>
+          <p>Each occurrence in a Flow can have its own starting chord. The original control restores the song's original chord for that copy; setting one copy does not change another copy. The Event Flow also lets users open available chord diagrams to see fingering, notes, and difficulty.</p>
+          <p>Use A− and A+ in a Flow to resize its chord text. Worship Flow and Event Flow keep separate size preferences in this browser. Flow screens are designed for performance use and request a screen wake lock when the browser/device supports it; the operating system may still turn the screen off.</p>
+        </section>
+
+        <section className="about-section">
+          <h2>Settings and display preferences</h2>
+          <ul>
+            <li><strong>Theme:</strong> Select Light or Dark on the Settings screen. The choice is saved in this browser and applied to the app's appearance.</li>
+            <li><strong>Song-sheet chord size:</strong> A− and A+ change the current song-sheet display size. This is a viewing control, not a change to the saved song.</li>
+            <li><strong>Flow chord size:</strong> A− and A+ change the performance text size. Worship Flow and Event Flow store their sizes separately in this browser.</li>
+          </ul>
+          <p>The Settings screen currently provides the theme selector and the About link. Key transposition, Guitar 1/Guitar 2 selection, and assignment starting-chord or capo controls are on the chord-sheet screen. Flow size controls are on each Flow screen; those controls do not change the saved song chords.</p>
+        </section>
+
+        <section className="about-section">
+          <h2>Accounts, shared data, and synchronization</h2>
+          <p>In a configured shared installation, songs, schedules, Events, Flow orders, and assignment overrides are stored in Supabase. The owner signs in with the owner account to get management controls. Visitors can read content allowed by the database policies, while database permissions—not just hidden buttons in the interface—enforce who may create, change, or delete shared content.</p>
+          <p>The app loads a shared snapshot and listens for supported Supabase Realtime database changes. When updates arrive, shared data is refreshed so connected users can see changes without manually reloading. Song editor changes are saved with <strong>Save song</strong>; schedule and event edits are submitted through their controls; Flow list changes save automatically. Theme and Flow text-size preferences are browser-local rather than shared settings.</p>
+          <p>Without Supabase configuration, the app uses demo/local browser data for interface development. That mode has no real shared account system, database-enforced owner authorization, or cross-device synchronization and should not be treated as a secure multi-user installation.</p>
+        </section>
+
+        <section className="about-section">
+          <h2>Connectivity and unsaved work</h2>
+          <p>The installable app caches a small app shell, not the shared song database. Opening cached app files may work without a connection, but loading or synchronizing shared Supabase content requires network access. Realtime reconnects can refresh shared data after a connection returns.</p>
+          <p>Song editor fields are not saved until the owner selects <strong>Save song</strong>. Leaving the editor or the browser discarding the page before saving can lose that draft. While the page remains open, temporarily switching to another app should preserve the current screen and in-progress form; it does not turn an unsaved draft into a permanent backup.</p>
         </section>
       </div>
     </div>
