@@ -541,13 +541,18 @@ export async function upsertSunday(setlist: Setlist): Promise<Setlist> {
     savedId = data.id
   }
 
-  const { error: songsError } = await client.rpc('save_sunday_songs', {
-    p_sunday_id: savedId,
-    p_song_ids: setlist.songIds,
-  })
-  throwIfError(songsError, 'Unable to save Sunday songs.')
+  await saveSundaySongs(savedId, setlist.songIds)
 
   return { ...setlist, id: savedId, date: sundayFields.service_date }
+}
+
+export async function saveSundaySongs(sundayId: string, songIds: string[]) {
+  const client = requireSupabase()
+  const { error } = await client.rpc('save_sunday_songs', {
+    p_sunday_id: sundayId,
+    p_song_ids: songIds,
+  })
+  throwIfError(error, 'Unable to save Sunday songs.')
 }
 
 export async function saveWorshipFlow(sundayId: string, songIds: string[]) {

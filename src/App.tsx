@@ -3,7 +3,7 @@ import { BookOpen, CalendarDays, Home, LogIn, LogOut, Settings as SettingsIcon }
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { defaultSettings, demoSongs, normalizeSong, type PrivateSession, type Setlist, type Settings, type Song } from './data'
 import { LocalRepository } from './repositories'
-import { deletePrivateSession, deleteSharedSong, deleteSunday, isUuid, loadSharedSnapshot, saveEventFlow as persistEventFlow, saveWorshipFlow as persistWorshipFlow, setEventFlowSongStartingChord, setEventSongCapo, setEventSongStartingChord, setSundaySongCapo, setSundaySongStartingChord, setWorshipFlowSongStartingChord, upsertPrivateSession, upsertSharedSong, upsertSunday } from './sharedRepository'
+import { deletePrivateSession, deleteSharedSong, deleteSunday, isUuid, loadSharedSnapshot, saveEventFlow as persistEventFlow, savePrivateSessionSongs, saveSundaySongs, saveWorshipFlow as persistWorshipFlow, setEventFlowSongStartingChord, setEventSongCapo, setEventSongStartingChord, setSundaySongCapo, setSundaySongStartingChord, setWorshipFlowSongStartingChord, upsertPrivateSession, upsertSharedSong, upsertSunday } from './sharedRepository'
 import { getUserRole, supabase, supabaseConfigured, type UserRole } from './supabaseClient'
 import { formatSundayTitle, isSundayIso, nextUnusedSundayIso, toIsoDate, upcomingSundayIso } from './music'
 import { AboutPage, EventFlowPage, HomePage, PrivateSessionPage, SettingsPageV5, SongEditor, SongLibrary, SongPage, SundayPageV5, WorshipFlowPage } from './v5'
@@ -11,6 +11,30 @@ import { orderedEventFlowIds, orderedWorshipFlowIds, reconcileWorshipFlowStartin
 import { BrandLogo } from './components/BrandLogo'
 
 const seedSetlists: Setlist[] = [{ id: 'sunday', name: 'Sunday Morning', date: 'This Sunday', description: 'A simple set for gathered worship.', songIds: demoSongs.map((song) => song.id) }]
+
+type PendingSongAssignment<T> = {
+  confirmed: T
+  latest: T
+  revision: number
+  done?: Promise<void>
+}
+
+function mergeSongAssignment(currentIds: string[], requestedIds: string[], renderedIds: string[]) {
+  const requested = [...new Set(requestedIds)]
+  const rendered = new Set(renderedIds)
+  const requestedSet = new Set(requested)
+  if (requested.length > rendered.size && [...rendered].every((songId) => requestedSet.has(songId))) {
+    return [...currentIds, ...requested.filter((songId) => !rendered.has(songId) && !currentIds.includes(songId))]
+  }
+  if (requested.length < rendered.size && requested.every((songId) => rendered.has(songId))) {
+    const removed = new Set([...rendered].filter((songId) => !requestedSet.has(songId)))
+    return currentIds.filter((songId) => !removed.has(songId))
+  }
+  if (requested.length === rendered.size && requested.every((songId) => rendered.has(songId)) && [...rendered].every((songId) => requestedSet.has(songId))) {
+    return [...requested.filter((songId) => currentIds.includes(songId)), ...currentIds.filter((songId) => !requestedSet.has(songId))]
+  }
+  return requested
+}
 
 function scrollSection(pathname: string, _search: string) {
   if (pathname === '/') return 'home'
@@ -60,6 +84,8 @@ export default function App() {
   const [selectedEventId, setSelectedEventId] = useState('')
   const [error, setError] = useState('')
   const sharedSnapshotGeneration = useRef(0)
+  const pendingSundayAssignments = useRef(new Map<string, PendingSongAssignment<Setlist>>())
+  const pendingEventAssignments = useRef(new Map<string, PendingSongAssignment<PrivateSession>>())
   const authUserId = useRef<string | null>(null)
   const location = useLocation()
   const navigate = useNavigate()
@@ -73,8 +99,14 @@ export default function App() {
 
   const applySharedSnapshot = (snapshot: Awaited<ReturnType<typeof loadSharedSnapshot>>) => {
     setSongs(snapshot.songs)
-    setSetlists(snapshot.setlists)
-    setPrivateSessions(snapshot.privateSessions)
+    setSetlists(snapshot.setlists.map((setlist) => {
+      const pending = pendingSundayAssignments.current.get(setlist.id)
+      return pending ? { ...setlist, songIds: pending.latest.songIds } : setlist
+    }))
+    setPrivateSessions(snapshot.privateSessions.map((session) => {
+      const pending = pendingEventAssignments.current.get(session.id)
+      return pending ? { ...session, songIds: pending.latest.songIds } : session
+    }))
     setWorshipFlows(snapshot.worshipFlows)
     setEventFlows(snapshot.eventFlows)
     setWorshipFlowStartingChords(snapshot.worshipFlowStartingChords)
@@ -311,10 +343,104 @@ export default function App() {
   }
 
   const createSong = () => navigate('/songs/new')
+  const persistSundayAssignment = async (sundayId: string, pending: PendingSongAssignment<Setlist>) => {
+    while (pendingSundayAssignments.current.get(sundayId) === pending) {
+      const revision = pending.revision
+      const songIds = [...pending.latest.songIds]
+      try {
+        await saveSundaySongs(sundayId, songIds)
+      } catch (saveError) {
+        if (pending.revision !== revision) {
+          console.warn('An outdated Sunday song update failed; saving the latest order instead.', { sundayId, error: saveError })
+          continue
+        }
+        pendingSundayAssignments.current.delete(sundayId)
+        setSetlists((current) => current.map((item) => item.id === sundayId ? { ...item, songIds: pending.confirmed.songIds } : item))
+        const message = saveError instanceof Error ? saveError.message : 'Unable to save Sunday songs.'
+        console.error('Unable to save Sunday songs', { sundayId, error: saveError })
+        setError(message)
+        sharedSnapshotGeneration.current += 1
+        void refreshShared().catch((loadError) => console.error('Unable to reconcile Sunday songs after save failure', loadError))
+        return
+      }
+
+      pending.confirmed = { ...pending.confirmed, songIds }
+      if (pending.revision !== revision) continue
+      pendingSundayAssignments.current.delete(sundayId)
+      setError('')
+      sharedSnapshotGeneration.current += 1
+      void refreshShared().catch((loadError) => console.error('Unable to refresh after saving Sunday songs', loadError))
+      return
+    }
+  }
+  const persistEventAssignment = async (sessionId: string, pending: PendingSongAssignment<PrivateSession>) => {
+    while (pendingEventAssignments.current.get(sessionId) === pending) {
+      const revision = pending.revision
+      const songIds = [...pending.latest.songIds]
+      try {
+        await savePrivateSessionSongs(sessionId, songIds)
+      } catch (saveError) {
+        if (pending.revision !== revision) {
+          console.warn('An outdated event song update failed; saving the latest order instead.', { sessionId, error: saveError })
+          continue
+        }
+        pendingEventAssignments.current.delete(sessionId)
+        setPrivateSessions((current) => current.map((item) => item.id === sessionId ? { ...item, songIds: pending.confirmed.songIds } : item))
+        const message = saveError instanceof Error ? saveError.message : 'Unable to save event songs.'
+        console.error('Unable to save event songs', { sessionId, error: saveError })
+        setError(message)
+        sharedSnapshotGeneration.current += 1
+        void refreshShared().catch((loadError) => console.error('Unable to reconcile event songs after save failure', loadError))
+        return
+      }
+
+      pending.confirmed = { ...pending.confirmed, songIds }
+      if (pending.revision !== revision) continue
+      pendingEventAssignments.current.delete(sessionId)
+      setError('')
+      sharedSnapshotGeneration.current += 1
+      void refreshShared().catch((loadError) => console.error('Unable to refresh after saving event songs', loadError))
+      return
+    }
+  }
+  const updateSundayAssignmentOptimistically = (setlist: Setlist, current: Setlist) => {
+    let pending = pendingSundayAssignments.current.get(setlist.id)
+    if (!pending) {
+      pending = { confirmed: current, latest: current, revision: 0 }
+      pendingSundayAssignments.current.set(setlist.id, pending)
+    }
+    const renderedIds = setlists.find((item) => item.id === setlist.id)?.songIds ?? current.songIds
+    pending.latest = { ...pending.latest, songIds: mergeSongAssignment(pending.latest.songIds, setlist.songIds, renderedIds) }
+    pending.revision += 1
+    const saved = pending.latest
+    setSetlists((items) => items.map((item) => item.id === saved.id ? saved : item))
+    setError('')
+    if (!pending.done) pending.done = persistSundayAssignment(setlist.id, pending)
+    return saved
+  }
+  const updateEventAssignmentOptimistically = (session: PrivateSession, current: PrivateSession) => {
+    let pending = pendingEventAssignments.current.get(session.id)
+    if (!pending) {
+      pending = { confirmed: current, latest: current, revision: 0 }
+      pendingEventAssignments.current.set(session.id, pending)
+    }
+    const renderedIds = privateSessions.find((item) => item.id === session.id)?.songIds ?? current.songIds
+    pending.latest = { ...pending.latest, songIds: mergeSongAssignment(pending.latest.songIds, session.songIds, renderedIds) }
+    pending.revision += 1
+    const saved = pending.latest
+    setPrivateSessions((items) => items.map((item) => item.id === saved.id ? saved : item))
+    setError('')
+    if (!pending.done) pending.done = persistEventAssignment(session.id, pending)
+    return saved
+  }
   const updateSetlist = async (setlist: Setlist) => {
     try {
       const date = toIsoDate(setlist.date)
       if (!date || !isSundayIso(date)) throw new Error('Sunday schedules must use a valid Sunday date.')
+      const current = pendingSundayAssignments.current.get(setlist.id)?.latest ?? setlists.find((item) => item.id === setlist.id)
+      if (supabaseConfigured && isUuid(setlist.id) && current && current.date === date && current.description === setlist.description && current.name === formatSundayTitle(date)) {
+        return updateSundayAssignmentOptimistically(setlist, current)
+      }
       const saved = supabaseConfigured
         ? await upsertSunday({ ...setlist, date, name: formatSundayTitle(date) })
         : { ...setlist, date, name: formatSundayTitle(date), id: isUuid(setlist.id) ? setlist.id : crypto.randomUUID() }
@@ -516,6 +642,10 @@ export default function App() {
   }
   const savePrivateSession = async (session: PrivateSession) => {
     const normalized = { ...session, name: session.name.trim() || 'Event', isPublic: Boolean(session.isPublic) }
+    const current = pendingEventAssignments.current.get(normalized.id)?.latest ?? privateSessions.find((item) => item.id === normalized.id)
+    if (supabaseConfigured && isUuid(normalized.id) && current && current.name === normalized.name && current.date === normalized.date && current.description === normalized.description && current.isPublic === normalized.isPublic) {
+      return updateEventAssignmentOptimistically(normalized, current)
+    }
     const next = supabaseConfigured ? await upsertPrivateSession(normalized) : { ...normalized, id: normalized.id || crypto.randomUUID() }
     if (supabaseConfigured) {
       const snapshot = await refreshShared()
