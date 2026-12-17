@@ -1866,6 +1866,65 @@ nav {
   margin-top: 18px;
 }
 
+.sunday-list {
+  gap: 14px;
+  margin-top: 0;
+}
+
+.sunday-section {
+  min-width: 0;
+}
+
+.sunday-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 28px;
+  margin-bottom: 6px;
+}
+
+.sunday-section-heading h2 {
+  margin: 0;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.sunday-section-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.sunday-section-toggle input {
+  accent-color: var(--accent);
+}
+
+.sunday-section-list {
+  display: grid;
+  gap: 7px;
+}
+
+.sunday-section-empty {
+  margin: 3px 0 5px;
+  font-size: 12px;
+}
+
+.sunday-section-add-select {
+  width: 100%;
+  margin: 10px 0 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  padding: 7px 8px;
+  font-size: 12px;
+}
+
 .private-session-song,
 .sunday-song {
   display: grid;

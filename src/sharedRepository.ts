@@ -1,4 +1,4 @@
-import type { PrivateSession, Setlist, Song } from './data'
+import type { PrivateSession, Setlist, Song, SundaySections } from './data'
 import { normalizeSong } from './data'
 import { isSundayIso, sortSongsByTitle, toIsoDate } from './music'
 import { supabase } from './supabaseClient'
@@ -36,7 +36,8 @@ type DbSunday = {
   name: string
   service_date: string
   description: string
-  sunday_songs: Array<{ position: number; song_id: string; starting_chord_override: string | null; capo_override: number | null }>
+  service_sections?: SundaySections | null
+  sunday_songs: Array<{ position: number; section_key?: string | null; song_id: string; starting_chord_override: string | null; capo_override: number | null }>
 }
 
 type DbPrivateSession = {
@@ -115,6 +116,11 @@ function isMissingStartingChordOverrideColumn(error: unknown) {
   return JSON.stringify(error).toLowerCase().includes('starting_chord_override')
 }
 
+function isMissingSundaySectionColumns(error: unknown) {
+  const text = JSON.stringify(error).toLowerCase()
+  return text.includes('service_sections') || text.includes('section_key')
+}
+
 function isMissingTable(error: unknown, tableName: string) {
   if (!error || typeof error !== 'object') return false
   const record = error as { code?: unknown; message?: unknown; details?: unknown }
@@ -169,11 +175,11 @@ async function selectSongById(songId: string) {
 export async function loadSharedSnapshot(): Promise<SharedSnapshot> {
   const client = requireSupabase()
   const [sundayWithCapoResult, worshipFlowResult, eventFlowResult] = await Promise.all([
-    client.from('sundays').select('id,name,service_date,description,sunday_songs(song_id,position,starting_chord_override,capo_override)').order('service_date', { ascending: false }),
+    client.from('sundays').select('id,name,service_date,description,service_sections,sunday_songs(song_id,position,section_key,starting_chord_override,capo_override)').order('service_date', { ascending: false }),
     client.from('worship_flow_songs').select('sunday_id,song_id,position').order('position'),
     client.from('event_flow_songs').select('private_session_id,song_id,position').order('position'),
   ])
-  const sundaysResult = sundayWithCapoResult.error && isMissingCapoOverrideColumn(sundayWithCapoResult.error)
+  const sundaysResult = sundayWithCapoResult.error && (isMissingCapoOverrideColumn(sundayWithCapoResult.error) || isMissingSundaySectionColumns(sundayWithCapoResult.error))
     ? await client.from('sundays').select('id,name,service_date,description,sunday_songs(song_id,position,starting_chord_override)').order('service_date', { ascending: false })
     : sundayWithCapoResult
   throwIfError(sundaysResult.error, 'Unable to load Sunday schedule.')
@@ -276,15 +282,26 @@ export async function loadSharedSnapshot(): Promise<SharedSnapshot> {
   throwIfError(songsResult.error, 'Unable to load songs.')
 
   const songs = sortSongsByTitle(((songsResult.data ?? []) as unknown as DbSong[]).map(mapDbSong))
-  const setlists = ((sundaysResult.data ?? []) as unknown as DbSunday[]).map((sunday) => ({
-    id: sunday.id,
-    name: sunday.name,
-    date: sunday.service_date,
-    description: sunday.description,
-    songIds: (sunday.sunday_songs ?? []).sort((a, b) => a.position - b.position).map((item) => item.song_id),
-    startingChordOverrides: Object.fromEntries((sunday.sunday_songs ?? []).filter((item) => item.starting_chord_override).map((item) => [item.song_id, item.starting_chord_override as string])),
-    capoOverrides: Object.fromEntries((sunday.sunday_songs ?? []).filter((item) => item.capo_override != null).map((item) => [item.song_id, item.capo_override as number])),
-  }))
+  const setlists = ((sundaysResult.data ?? []) as unknown as DbSunday[]).map((sunday) => {
+    const assigned = (sunday.sunday_songs ?? []).sort((a, b) => a.position - b.position)
+    const sectionKeys = ['worship', 'message', 'communion', 'contribution', 'closing'] as const
+    const storedSections = sunday.service_sections
+    const sundaySections = Object.fromEntries(sectionKeys.map((key) => {
+      const enabled = storedSections?.[key]?.enabled ?? (key === 'worship')
+      const songIds = storedSections?.[key]?.songIds ?? (key === 'worship' ? assigned.filter((item) => !item.section_key || item.section_key === 'worship').map((item) => item.song_id) : [])
+      return [key, { enabled, songIds }]
+    })) as SundaySections
+    return {
+      id: sunday.id,
+      name: sunday.name,
+      date: sunday.service_date,
+      description: sunday.description,
+      songIds: sectionKeys.flatMap((key) => sundaySections[key].enabled ? sundaySections[key].songIds : []),
+      sundaySections,
+      startingChordOverrides: Object.fromEntries(assigned.filter((item) => item.starting_chord_override).map((item) => [item.song_id, item.starting_chord_override as string])),
+      capoOverrides: Object.fromEntries(assigned.filter((item) => item.capo_override != null).map((item) => [item.song_id, item.capo_override as number])),
+    }
+  })
   const worshipFlows: Record<string, string[]> = {}
   const worshipFlowStartingChords: Record<string, Record<string, string>> = {}
   for (const item of worshipFlowRows) {
@@ -514,6 +531,7 @@ export async function upsertSunday(setlist: Setlist): Promise<Setlist> {
     name: setlist.name,
     service_date: date,
     description: setlist.description,
+    service_sections: setlist.sundaySections ?? null,
   }
 
   let savedId: string
@@ -541,13 +559,25 @@ export async function upsertSunday(setlist: Setlist): Promise<Setlist> {
     savedId = data.id
   }
 
-  await saveSundaySongs(savedId, setlist.songIds)
+  await saveSundaySongs(savedId, setlist.songIds, setlist.sundaySections)
 
   return { ...setlist, id: savedId, date: sundayFields.service_date }
 }
 
-export async function saveSundaySongs(sundayId: string, songIds: string[]) {
+export async function saveSundaySongs(sundayId: string, songIds: string[], sundaySections?: SundaySections) {
   const client = requireSupabase()
+  if (sundaySections) {
+    const assignments = (['worship', 'message', 'communion', 'contribution', 'closing'] as const).flatMap((sectionKey) =>
+      sundaySections[sectionKey].songIds.map((songId, position) => ({ section_key: sectionKey, song_id: songId, position })),
+    )
+    const { error } = await client.rpc('save_sunday_sections', {
+      p_sunday_id: sundayId,
+      p_service_sections: sundaySections,
+      p_assignments: assignments,
+    })
+    throwIfError(error, 'Unable to save Sunday sections.')
+    return
+  }
   const { error } = await client.rpc('save_sunday_songs', {
     p_sunday_id: sundayId,
     p_song_ids: songIds,
