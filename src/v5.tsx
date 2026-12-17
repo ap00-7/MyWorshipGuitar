@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp, CalendarDays, ChevronLeft, ChevronRight, Copy, Grip
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { parseImportedChordText, readChordSheetImage } from './chordImport'
 import { capoShapeKey, chooseBestGuitar2Option, chooseDisplayedSunday, findSongTitleMatches, formatSundayDateParts, formatSundayTitle, formatTransposedChordLine, generateCompatibleGuitar2Options, guitar2ProgressionAtCapo, isIsoDate, isSundayIso, keyOptions, nextUnusedSundayIso, normalizeKey, normalizeSongTitle, noteIndex, parseChordProgression, shiftKey, simplifyChord, sortSongsByTitle, soundingKey, startingChordOptions, suggestGuitar2Arrangement, suggestGuitar2Progression, toIsoDate, transposeChord, transposeProgressionText, type Notation } from './music'
-import type { PrivateSession, Section, Settings, Setlist, Song } from './data'
+import type { PrivateSession, Section, Settings, Setlist, Song, SundaySectionKey, SundaySections } from './data'
 import { BrandLogo } from './components/BrandLogo'
 import { duplicateEventFlowSong, duplicateWorshipFlowSong, getWorshipFlowStartingChord, moveEventFlowSong, moveWorshipFlowSong, orderedEventFlowIds, orderedWorshipFlowIds, selectEventFlowSong, selectWorshipFlowSong, type WorshipFlowStartingChordPreferences } from './worshipFlow'
 import { barreSegments, fretboardRow, guitarStringNames, guitarStringNumbers, stringIndicator } from './chordDiagram'
@@ -12,6 +12,29 @@ import type { ChordDefinition } from './chordDefinitions'
 import { useSongReordering } from './songReordering'
 
 const editorKey = () => crypto.randomUUID()
+const sundaySectionKeys: SundaySectionKey[] = ['worship', 'message', 'communion', 'contribution', 'closing']
+const sundaySectionNames: Record<SundaySectionKey, string> = {
+  worship: 'Worship',
+  message: 'Message Song',
+  communion: 'Communion Song',
+  contribution: 'Contribution Song',
+  closing: 'Closing Song',
+}
+
+function normalizeSundaySections(setlist: Setlist): SundaySections {
+  if (setlist.sundaySections) return setlist.sundaySections
+  return {
+    worship: { enabled: true, songIds: setlist.songIds },
+    message: { enabled: false, songIds: [] },
+    communion: { enabled: false, songIds: [] },
+    contribution: { enabled: false, songIds: [] },
+    closing: { enabled: false, songIds: [] },
+  }
+}
+
+function combinedSundaySongIds(sections: SundaySections) {
+  return sundaySectionKeys.flatMap((key) => sections[key].enabled ? sections[key].songIds : [])
+}
 const sectionTypes = ['Verse', 'Chorus', 'Bridge', 'Pre-Chorus', 'Intro'] as const
 const isSectionType = (name: string) => sectionTypes.some((sectionType) => sectionType === name)
 
@@ -1497,6 +1520,50 @@ export function PrivateSessionPage({ songs, sessions, isOwner, uniqueEventDates,
   )
 }
 
+function SundaySectionEditor({ sectionKey, sunday, songs, isOwner, onUpdate }: { sectionKey: SundaySectionKey; sunday: Setlist; songs: Song[]; isOwner: boolean; onUpdate: (setlist: Setlist) => void }) {
+  const sections = normalizeSundaySections(sunday)
+  const section = sections[sectionKey]
+  const reordering = useSongReordering(section.songIds, isOwner, (songIds) => {
+    const nextSections = { ...sections, [sectionKey]: { ...section, songIds } }
+    onUpdate({ ...sunday, sundaySections: nextSections, songIds: combinedSundaySongIds(nextSections) })
+  })
+
+  const toggleSection = () => {
+    const nextSections = { ...sections, [sectionKey]: { ...section, enabled: !section.enabled } }
+    onUpdate({ ...sunday, sundaySections: nextSections, songIds: combinedSundaySongIds(nextSections) })
+  }
+
+  if (!isOwner && !section.enabled) return null
+  return (
+    <section className={`sunday-section ${isOwner ? 'sunday-section-editing' : ''}`}>
+      <div className="sunday-section-heading">
+        <h2>{sundaySectionNames[sectionKey]}</h2>
+        {isOwner && <label className="sunday-section-toggle"><input type="checkbox" checked={section.enabled} onChange={toggleSection} />Enabled</label>}
+      </div>
+      {section.enabled && <div className="sunday-section-list" onClickCapture={reordering.onClickCapture}>
+        {section.songIds.map((songId, index) => {
+          const song = songs.find((item) => item.id === songId)
+          if (!song) return null
+          return (
+            <div className={`sunday-song ${reordering.getItemClassName(index)}`} data-reorder-song-index={index} key={`${sectionKey}-${song.id}`}>
+              <span className="song-order">{index + 1}</span>
+              <Link to={`/songs/${song.id}?context=sunday&sunday=${encodeURIComponent(sunday.id)}`} className="song-summary"><strong>{song.title}</strong></Link>
+              {isOwner && <div className="sunday-controls">
+                <button className="icon-button song-reorder-handle" type="button" {...reordering.getHandleProps(index, song.id, song.title)}><GripVertical size={17} /></button>
+                <button className="icon-button" onClick={() => {
+                  const nextSections = { ...sections, [sectionKey]: { ...section, songIds: section.songIds.filter((id) => id !== song.id) } }
+                  onUpdate({ ...sunday, sundaySections: nextSections, songIds: combinedSundaySongIds(nextSections) })
+                }} aria-label={`Remove ${song.title} from ${sundaySectionNames[sectionKey]}`}><Trash2 size={15} /></button>
+              </div>}
+            </div>
+          )
+        })}
+        {section.songIds.length === 0 && <p className="muted-text sunday-section-empty">No songs assigned.</p>}
+      </div>}
+    </section>
+  )
+}
+
 export function SundayPageV5({ songs, setlists, settings, onCreate, onUpdate, onDuplicate, onDelete, isOwner }: { songs: Song[]; setlists: Setlist[]; settings: Settings; onCreate: () => void; onUpdate: (setlist: Setlist) => void; onDuplicate: (setlist: Setlist) => void; onDelete: (setlistId: string) => Promise<void> | void; isOwner: boolean }) {
   const [searchParams] = useSearchParams()
   const [selectedSundayId, setSelectedSundayId] = useState(() => searchParams.get('sunday') || '')
@@ -1506,10 +1573,7 @@ export function SundayPageV5({ songs, setlists, settings, onCreate, onUpdate, on
   const defaultSunday = chooseDisplayedSunday(sundaySetlists) ?? sundaySetlists[0]
   const sunday = sundaySetlists.find((item) => item.id === selectedSundayId) ?? defaultSunday
   const previous = sundaySetlists.find((item) => item.id !== sunday?.id)
-  const sundayForReorder = sunday
-  const sundayReordering = useSongReordering(sundayForReorder?.songIds ?? [], isOwner, (songIds) => {
-    if (sundayForReorder) onUpdate({ ...sundayForReorder, songIds })
-  })
+  const sundaySections = normalizeSundaySections(sunday)
 
   useEffect(() => {
     if (sunday && sunday.id !== selectedSundayId) setSelectedSundayId(sunday.id)
@@ -1533,7 +1597,9 @@ export function SundayPageV5({ songs, setlists, settings, onCreate, onUpdate, on
     )
   }
 
-  const available = songs.filter((song) => !sunday.songIds.includes(song.id) && song.title.toLowerCase().includes(query.toLowerCase()))
+  const [addSectionKey, setAddSectionKey] = useState<SundaySectionKey>('worship')
+  const assignedIds = sundaySectionKeys.flatMap((key) => sundaySections[key].songIds)
+  const available = songs.filter((song) => !assignedIds.includes(song.id) && song.title.toLowerCase().includes(query.toLowerCase()))
 
   return (
     <div className="page sunday-page">
@@ -1559,28 +1625,9 @@ export function SundayPageV5({ songs, setlists, settings, onCreate, onUpdate, on
 
       <div className="sunday-layout">
         <main className="sunday-songs">
-          {sunday.songIds.length > 0 ? <div className="sunday-list" onClickCapture={sundayReordering.onClickCapture}>
-            <div className="section-heading">
-              <div><span className="eyebrow">Songs for this service</span></div>
-            </div>
-            {sunday.songIds.map((songId, index) => {
-              const song = songs.find((item) => item.id === songId)
-              if (!song) return null
-              return (
-                <div className={`sunday-song ${sundayReordering.getItemClassName(index)}`} data-reorder-song-index={index} key={song.id}>
-                  <span className="song-order">{index + 1}</span>
-                  <Link to={`/songs/${song.id}?context=sunday&sunday=${encodeURIComponent(sunday.id)}`} className="song-summary">
-                    <strong>{song.title}</strong>
-                  </Link>
-                  {isOwner && <div className="sunday-controls">
-                    <button className="icon-button song-reorder-handle" type="button" {...sundayReordering.getHandleProps(index, song.id, song.title)}><GripVertical size={17} /></button>
-                    <button className="icon-button" onClick={() => onUpdate({ ...sunday, songIds: sunday.songIds.filter((item) => item !== song.id) })} aria-label="Remove from Sunday"><Trash2 size={15} /></button>
-                  </div>}
-                </div>
-              )
-            })}
-          </div> : <div className="empty private-session-empty"><h2>No songs are scheduled for this service yet.</h2>{isOwner && <p>Add songs from the available songs list.</p>}</div>}
-
+          <div className="sunday-list">
+            {sundaySectionKeys.map((sectionKey) => <SundaySectionEditor key={sectionKey} sectionKey={sectionKey} sunday={sunday} songs={songs} isOwner={isOwner} onUpdate={onUpdate} />)}
+          </div>
         </main>
 
         {isOwner && <aside className="add-sunday-panel">
@@ -1595,10 +1642,17 @@ export function SundayPageV5({ songs, setlists, settings, onCreate, onUpdate, on
             <Search size={16} />
             <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search songs" />
           </div>
+          <select className="sunday-section-add-select" value={addSectionKey} onChange={(event) => setAddSectionKey(event.target.value as SundaySectionKey)} aria-label="Section to add songs to">
+            {sundaySectionKeys.map((key) => <option key={key} value={key}>{sundaySectionNames[key]}</option>)}
+          </select>
 
           <div className="available-list">
             {available.length ? available.map((song) => (
-              <button key={song.id} className="available-song" onClick={() => onUpdate({ ...sunday, songIds: [...sunday.songIds, song.id] })}>
+              <button key={song.id} className="available-song" onClick={() => {
+                const sections = normalizeSundaySections(sunday)
+                const nextSections = { ...sections, [addSectionKey]: { enabled: true, songIds: [...sections[addSectionKey].songIds, song.id] } }
+                onUpdate({ ...sunday, sundaySections: nextSections, songIds: combinedSundaySongIds(nextSections) })
+              }}>
                 <strong>{song.title}</strong>
               </button>
             )) : <p className="muted-text">No songs match.</p>}

@@ -348,7 +348,7 @@ export default function App() {
       const revision = pending.revision
       const songIds = [...pending.latest.songIds]
       try {
-        await saveSundaySongs(sundayId, songIds)
+        await saveSundaySongs(sundayId, songIds, pending.latest.sundaySections)
       } catch (saveError) {
         if (pending.revision !== revision) {
           console.warn('An outdated Sunday song update failed; saving the latest order instead.', { sundayId, error: saveError })
@@ -410,7 +410,7 @@ export default function App() {
       pendingSundayAssignments.current.set(setlist.id, pending)
     }
     const renderedIds = setlists.find((item) => item.id === setlist.id)?.songIds ?? current.songIds
-    pending.latest = { ...pending.latest, songIds: mergeSongAssignment(pending.latest.songIds, setlist.songIds, renderedIds) }
+    pending.latest = { ...pending.latest, songIds: mergeSongAssignment(pending.latest.songIds, setlist.songIds, renderedIds), sundaySections: setlist.sundaySections ?? pending.latest.sundaySections }
     pending.revision += 1
     const saved = pending.latest
     setSetlists((items) => items.map((item) => item.id === saved.id ? saved : item))
@@ -438,7 +438,7 @@ export default function App() {
       const date = toIsoDate(setlist.date)
       if (!date || !isSundayIso(date)) throw new Error('Sunday schedules must use a valid Sunday date.')
       const current = pendingSundayAssignments.current.get(setlist.id)?.latest ?? setlists.find((item) => item.id === setlist.id)
-      if (supabaseConfigured && isUuid(setlist.id) && current && current.date === date && current.description === setlist.description && current.name === formatSundayTitle(date)) {
+      if (supabaseConfigured && isUuid(setlist.id) && current && current.date === date && current.description === setlist.description && current.name === formatSundayTitle(date) && JSON.stringify(current.sundaySections) === JSON.stringify(setlist.sundaySections)) {
         return updateSundayAssignmentOptimistically(setlist, current)
       }
       const saved = supabaseConfigured

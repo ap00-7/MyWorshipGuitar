@@ -63,7 +63,9 @@ export const normalizeSong = (song: Partial<Song> & { id?: string }): Song => ({
   createdAt: song.createdAt,
 })
 
-export type Setlist = { id: string; name: string; date: string; songIds: string[]; description: string; startingChordOverrides?: Record<string, string>; capoOverrides?: Record<string, number> }
+export type SundaySectionKey = 'worship' | 'message' | 'communion' | 'contribution' | 'closing'
+export type SundaySections = Record<SundaySectionKey, { enabled: boolean; songIds: string[] }>
+export type Setlist = { id: string; name: string; date: string; songIds: string[]; description: string; sundaySections?: SundaySections; startingChordOverrides?: Record<string, string>; capoOverrides?: Record<string, number> }
 export type PrivateSession = { id: string; name: string; date: string; songIds: string[]; description: string; isPublic: boolean; startingChordOverrides?: Record<string, string>; capoOverrides?: Record<string, number> }
 
 export type Settings = {
