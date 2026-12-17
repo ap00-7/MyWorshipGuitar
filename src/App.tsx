@@ -676,7 +676,16 @@ export default function App() {
 
   const shouldShowGlobalLoading = (authLoading || dataLoading) && location.pathname !== '/owner'
 
-  if (shouldShowGlobalLoading) return <div className="page"><p>Loading shared worship content...</p></div>
+  if (shouldShowGlobalLoading) {
+    return (
+      <div className="initial-loading-screen" role="status" aria-label="Loading Worship Guitar">
+        <div className="initial-loading-logo">
+          <img src="/branding/worship-guitar-logo.png" alt="" />
+        </div>
+        <div className="initial-loading-name">Worship <strong>Guitar</strong></div>
+      </div>
+    )
+  }
 
   const publicNav = [
     { to: '/', label: 'Home', icon: Home },
