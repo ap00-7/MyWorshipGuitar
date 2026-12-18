@@ -1787,7 +1787,7 @@ nav {
 .app-date-picker {
   position: relative;
   z-index: 40;
-  width: 220px;
+  width: 260px;
   max-width: 100%;
   margin-top: 12px;
 }
@@ -2517,6 +2517,28 @@ nav {
     align-items: stretch;
     flex-direction: column;
     gap: 14px;
+  }
+
+  .sunday-header {
+    flex-direction: column;
+  }
+
+  .private-session-header > div:first-child,
+  .sunday-header > div:first-child {
+    width: 100%;
+  }
+
+  .saved-schedule-dropdown,
+  .app-date-picker,
+  .private-session-date-field {
+    width: 100%;
+    max-width: none;
+  }
+
+  .saved-schedule-dropdown-trigger,
+  .app-date-picker-trigger {
+    min-height: 48px;
+    font-size: 15px;
   }
 
   .private-session-name-field {
