@@ -1626,6 +1626,7 @@ export function PrivateSessionPage({ songs, sessions, isOwner, uniqueEventDates,
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
+  const [editing, setEditing] = useState(false)
   const [createOpen, setCreateOpen] = useState(false)
   const [createName, setCreateName] = useState('')
   const [createDate, setCreateDate] = useState(() => nextAvailableSessionDate(sessions))
@@ -1649,7 +1650,7 @@ export function PrivateSessionPage({ songs, sessions, isOwner, uniqueEventDates,
     ?? sortedSessions.find((item) => item.id === selectedEventId)
     ?? defaultSession
   const sessionForReorder = session
-  const eventReordering = useSongReordering(sessionForReorder?.songIds ?? [], isOwner, (songIds) => {
+  const eventReordering = useSongReordering(sessionForReorder?.songIds ?? [], isOwner && editing, (songIds) => {
     if (sessionForReorder) void onUpdate({ ...sessionForReorder, songIds })
   })
 
@@ -1747,21 +1748,22 @@ export function PrivateSessionPage({ songs, sessions, isOwner, uniqueEventDates,
           <h1>Events</h1>
           <h2 className="private-session-event-name">{session.name || 'Event'}</h2>
           <SavedScheduleDropdown value={session.id} options={sortedSessions.map((item) => ({ id: item.id, label: formatSessionDate(item.date) }))} onChange={(nextId) => { onSelectedEventIdChange(nextId); navigate(`/private-session?session=${encodeURIComponent(nextId)}`, { replace: true }) }} label="Select event date" />
-          {isOwner && <label className="private-session-name-field">Event Name<input type="text" value={sessionName} placeholder="Event" onChange={(event) => { setSessionName(event.target.value); sessionNameDirty.current = true; setSessionNameError('') }} /><button type="button" className="secondary-button" onClick={() => void saveSessionName()} disabled={isSavingSessionName}>{isSavingSessionName ? 'Saving...' : 'Save'}</button>{sessionNameError && <span className="form-error" role="alert">{sessionNameError}</span>}</label>}
-          {isOwner && <label className="private-session-date-field">Date<AppDatePicker value={session.date} label="Event date" onChange={(nextDate) => { if (nextDate) void onUpdate({ ...session, date: nextDate }) }} /></label>}
+          {isOwner && editing && <label className="private-session-name-field">Event Name<input type="text" value={sessionName} placeholder="Event" onChange={(event) => { setSessionName(event.target.value); sessionNameDirty.current = true; setSessionNameError('') }} /><button type="button" className="secondary-button" onClick={() => void saveSessionName()} disabled={isSavingSessionName}>{isSavingSessionName ? 'Saving...' : 'Save'}</button>{sessionNameError && <span className="form-error" role="alert">{sessionNameError}</span>}</label>}
+          {isOwner && editing && <label className="private-session-date-field">Date<AppDatePicker value={session.date} label="Event date" onChange={(nextDate) => { if (nextDate) void onUpdate({ ...session, date: nextDate }) }} /></label>}
         </div>
         <div className="private-session-actions">
-          {sessionVisibilityToggle}
+          {editing && sessionVisibilityToggle}
           <Link className="secondary-button" to={`/event-flow?session=${encodeURIComponent(session.id)}`}>Event Flow</Link>
-          {isOwner && <button className="primary-button" onClick={() => setCreateOpen((current) => !current)}>New Event</button>}
-          {isOwner && session && <button className="secondary-button" onClick={() => setDeleteDialogOpen(true)} aria-label="Delete event">Delete</button>}
+          {isOwner && <button className={editing ? 'secondary-button' : 'primary-button'} type="button" onClick={() => setEditing((current) => !current)}>{editing ? 'Done editing' : 'Edit'}</button>}
+          {isOwner && editing && <button className="primary-button" onClick={() => setCreateOpen((current) => !current)}>New Event</button>}
+          {isOwner && editing && session && <button className="secondary-button" onClick={() => setDeleteDialogOpen(true)} aria-label="Delete event">Delete</button>}
         </div>
       </header>
 
       {sessionVisibilityError && <p className="form-error" role="alert">{sessionVisibilityError}</p>}
       {isOwner && createOpen && <div className="private-session-create-form"><label>Event Name<input value={createName} onChange={(event) => setCreateName(event.target.value)} placeholder="Event" /></label><label>Date<input type="date" value={createDate} onChange={(event) => { setCreateDate(event.target.value); setCreateError('') }} /></label>{createVisibilityToggle}<button className="primary-button" onClick={() => void createSession()} disabled={!createDate}>Create Event</button>{createError && <p className="form-error" role="alert">{createError}</p>}</div>}
 
-      <div className="private-session-layout">
+      <div className={`private-session-layout${isOwner && editing ? ' editing' : ''}`}>
         <main className="private-session-songs">
           {session.songIds.length > 0 ? <>
             <div className="section-heading"><div><span className="eyebrow">Planned songs</span></div></div>
@@ -1773,7 +1775,7 @@ export function PrivateSessionPage({ songs, sessions, isOwner, uniqueEventDates,
                 <div className={`private-session-song ${eventReordering.getItemClassName(index)}`} data-reorder-song-index={index} key={song.id}>
                   <span className="song-order">{index + 1}</span>
                   <Link to={`/songs/${song.id}?context=private-session&session=${encodeURIComponent(session.id)}`} state={{ scheduledSongReturn: true }} className="song-summary"><strong>{song.title}</strong></Link>
-                  {isOwner && <div className="private-session-controls">
+                  {isOwner && editing && <div className="private-session-controls">
                     <button className="icon-button song-reorder-handle" type="button" {...eventReordering.getHandleProps(index, song.id, song.title)}><GripVertical size={17} /></button>
                     <button className="icon-button" onClick={() => void onUpdate({ ...session, songIds: session.songIds.filter((item) => item !== song.id) })} aria-label="Remove from event"><Trash2 size={15} /></button>
                   </div>}
@@ -1784,7 +1786,7 @@ export function PrivateSessionPage({ songs, sessions, isOwner, uniqueEventDates,
           </> : <div className="empty private-session-empty"><h2>No songs are assigned to this event yet.</h2>{isOwner && <p>Add songs from the available songs list.</p>}</div>}
         </main>
 
-        {isOwner && <aside className="add-sunday-panel">
+        {isOwner && editing && <aside className="add-sunday-panel">
           <div className="section-heading"><div><span className="eyebrow">Add songs</span><h2>Available songs</h2></div></div>
           <div className="search compact-search"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search songs" /></div>
           <div className="available-list">{available.length ? available.map((song) => <button key={song.id} className="available-song" onClick={() => void onUpdate({ ...session, songIds: [...session.songIds, song.id] })}><strong>{song.title}</strong></button>) : <p className="muted-text">No songs match.</p>}</div>
@@ -1795,10 +1797,10 @@ export function PrivateSessionPage({ songs, sessions, isOwner, uniqueEventDates,
   )
 }
 
-function SundaySectionEditor({ sectionKey, sunday, songs, isOwner, onUpdate }: { sectionKey: SundaySectionKey; sunday: Setlist; songs: Song[]; isOwner: boolean; onUpdate: (setlist: Setlist) => void }) {
+function SundaySectionEditor({ sectionKey, sunday, songs, isOwner, editing, onUpdate }: { sectionKey: SundaySectionKey; sunday: Setlist; songs: Song[]; isOwner: boolean; editing: boolean; onUpdate: (setlist: Setlist) => void }) {
   const sections = normalizeSundaySections(sunday)
   const section = sections[sectionKey]
-  const reordering = useSongReordering(section.songIds, isOwner, (songIds) => {
+  const reordering = useSongReordering(section.songIds, isOwner && editing, (songIds) => {
     const nextSections = { ...sections, [sectionKey]: { ...section, songIds } }
     onUpdate({ ...sunday, sundaySections: nextSections, songIds: combinedSundaySongIds(nextSections) })
   })
@@ -1810,10 +1812,10 @@ function SundaySectionEditor({ sectionKey, sunday, songs, isOwner, onUpdate }: {
 
   if (!isOwner && !section.enabled) return null
   return (
-    <section className={`sunday-section ${isOwner ? 'sunday-section-editing' : ''}`}>
+    <section className={`sunday-section ${isOwner && editing ? 'sunday-section-editing' : ''}`}>
       <div className="sunday-section-heading">
         <h2>{sundaySectionNames[sectionKey]}</h2>
-        {isOwner && <label className="sunday-section-toggle"><input type="checkbox" checked={section.enabled} onChange={toggleSection} />Enabled</label>}
+        {isOwner && editing && <label className="sunday-section-toggle"><input type="checkbox" checked={section.enabled} onChange={toggleSection} />Enabled</label>}
       </div>
       {section.enabled && <div className="sunday-section-list" onClickCapture={reordering.onClickCapture}>
         {section.songIds.map((songId, index) => {
@@ -1823,7 +1825,7 @@ function SundaySectionEditor({ sectionKey, sunday, songs, isOwner, onUpdate }: {
             <div className={`sunday-song ${reordering.getItemClassName(index)}`} data-reorder-song-index={index} key={`${sectionKey}-${song.id}`}>
               <span className="song-order">{index + 1}</span>
               <Link to={`/songs/${song.id}?context=sunday&sunday=${encodeURIComponent(sunday.id)}`} state={{ scheduledSongReturn: true }} className="song-summary"><strong>{song.title}</strong></Link>
-              {isOwner && <div className="sunday-controls">
+              {isOwner && editing && <div className="sunday-controls">
                 <button className="icon-button song-reorder-handle" type="button" {...reordering.getHandleProps(index, song.id, song.title)}><GripVertical size={17} /></button>
                 <button className="icon-button" onClick={() => {
                   const nextSections = { ...sections, [sectionKey]: { ...section, songIds: section.songIds.filter((id) => id !== song.id) } }
@@ -1845,6 +1847,7 @@ export function SundayPageV5({ songs, setlists, settings, onCreate, onUpdate, on
   const [query, setQuery] = useState('')
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [addSectionKey, setAddSectionKey] = useState<SundaySectionKey>('worship')
+  const [editing, setEditing] = useState(false)
   const sundaySetlists = setlists.filter((item) => isSundayIso(item.date))
   const defaultSunday = chooseDisplayedSunday(sundaySetlists) ?? sundaySetlists[0]
   const sunday = sundaySetlists.find((item) => item.id === selectedSundayId) ?? defaultSunday
@@ -1883,7 +1886,7 @@ export function SundayPageV5({ songs, setlists, settings, onCreate, onUpdate, on
           <div className="eyebrow">This week's worship service</div>
           <h1>Sunday Service</h1>
           <SavedScheduleDropdown value={sunday.id} options={sundaySetlists.map((item) => ({ id: item.id, label: formatSundayTitle(item.date) }))} onChange={setSelectedSundayId} label="Select Sunday schedule" />
-          {isOwner && <AppDatePicker value={sunday.date} label="Sunday date" sundaysOnly onChange={(nextDate) => {
+          {isOwner && editing && <AppDatePicker value={sunday.date} label="Sunday date" sundaysOnly onChange={(nextDate) => {
             const validDate = toIsoDate(nextDate)
             if (validDate && isSundayIso(validDate)) void onUpdate({ ...sunday, date: validDate })
           }} />}
@@ -1893,17 +1896,18 @@ export function SundayPageV5({ songs, setlists, settings, onCreate, onUpdate, on
           {isOwner && <button className="secondary-button" onClick={onCreate}><CalendarDays size={16} />New Sunday</button>}
           {isOwner && previous && <button className="secondary-button" onClick={() => onDuplicate(previous)}>Duplicate previous</button>}
           {isOwner && <button className="secondary-button" onClick={() => setDeleteDialogOpen(true)} aria-label="Delete Sunday">Delete Sunday</button>}
+          {isOwner && <button className={editing ? 'secondary-button' : 'primary-button'} type="button" onClick={() => setEditing((current) => !current)}>{editing ? 'Done editing' : 'Edit'}</button>}
         </div>
       </header>
 
-      <div className="sunday-layout">
+      <div className={`sunday-layout${isOwner && editing ? ' editing' : ''}`}>
         <main className="sunday-songs">
           <div className="sunday-list">
-            {sundaySectionKeys.map((sectionKey) => <SundaySectionEditor key={sectionKey} sectionKey={sectionKey} sunday={sunday} songs={songs} isOwner={isOwner} onUpdate={onUpdate} />)}
+            {sundaySectionKeys.map((sectionKey) => <SundaySectionEditor key={sectionKey} sectionKey={sectionKey} sunday={sunday} songs={songs} isOwner={isOwner} editing={editing} onUpdate={onUpdate} />)}
           </div>
         </main>
 
-        {isOwner && <aside className="add-sunday-panel">
+        {isOwner && editing && <aside className="add-sunday-panel">
           <div className="section-heading">
             <div>
               <span className="eyebrow">Add to Sunday</span>
