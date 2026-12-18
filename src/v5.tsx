@@ -518,12 +518,21 @@ export function SongPage({ songs, setlists, privateSessions, settings, isOwner, 
     const contextQuery = context === 'private-session'
       ? `context=private-session&session=${encodeURIComponent(sessionId ?? '')}`
       : `context=sunday&sunday=${encodeURIComponent(sundayId ?? '')}`
-    navigate(`/songs/${targetId}?${contextQuery}`)
+    navigate(`/songs/${targetId}?${contextQuery}`, { replace: true, state: location.state })
+  }
+
+  const scheduledSongReturn = (location.state as { scheduledSongReturn?: boolean } | null)?.scheduledSongReturn === true
+  const returnToSchedule = () => {
+    if (scheduledSongReturn) {
+      navigate(-1)
+      return
+    }
+    navigate(context === 'private-session' && session ? `/private-session?session=${encodeURIComponent(session.id)}` : context === 'sunday' && sunday ? `/sunday?sunday=${encodeURIComponent(sunday.id)}` : '/songs')
   }
 
   return (
     <div className="page continuous-page" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
-      <button className="back-button" onClick={() => navigate(context === 'private-session' && session ? `/private-session?session=${encodeURIComponent(session.id)}` : context === 'sunday' && sunday ? `/sunday?sunday=${encodeURIComponent(sunday.id)}` : '/songs')}><ChevronLeft size={16} />{context === 'private-session' ? 'Events' : context === 'sunday' ? 'Sunday' : 'Songs'}</button>
+      <button className="back-button" onClick={returnToSchedule}><ChevronLeft size={16} />{context === 'private-session' ? 'Events' : context === 'sunday' ? 'Sunday' : 'Songs'}</button>
 
       <header className="v5-song-header">
         <div>
@@ -1497,7 +1506,7 @@ export function PrivateSessionPage({ songs, sessions, isOwner, uniqueEventDates,
               return (
                 <div className={`private-session-song ${eventReordering.getItemClassName(index)}`} data-reorder-song-index={index} key={song.id}>
                   <span className="song-order">{index + 1}</span>
-                  <Link to={`/songs/${song.id}?context=private-session&session=${encodeURIComponent(session.id)}`} className="song-summary"><strong>{song.title}</strong></Link>
+                  <Link to={`/songs/${song.id}?context=private-session&session=${encodeURIComponent(session.id)}`} state={{ scheduledSongReturn: true }} className="song-summary"><strong>{song.title}</strong></Link>
                   {isOwner && <div className="private-session-controls">
                     <button className="icon-button song-reorder-handle" type="button" {...eventReordering.getHandleProps(index, song.id, song.title)}><GripVertical size={17} /></button>
                     <button className="icon-button" onClick={() => void onUpdate({ ...session, songIds: session.songIds.filter((item) => item !== song.id) })} aria-label="Remove from event"><Trash2 size={15} /></button>
@@ -1547,7 +1556,7 @@ function SundaySectionEditor({ sectionKey, sunday, songs, isOwner, onUpdate }: {
           return (
             <div className={`sunday-song ${reordering.getItemClassName(index)}`} data-reorder-song-index={index} key={`${sectionKey}-${song.id}`}>
               <span className="song-order">{index + 1}</span>
-              <Link to={`/songs/${song.id}?context=sunday&sunday=${encodeURIComponent(sunday.id)}`} className="song-summary"><strong>{song.title}</strong></Link>
+              <Link to={`/songs/${song.id}?context=sunday&sunday=${encodeURIComponent(sunday.id)}`} state={{ scheduledSongReturn: true }} className="song-summary"><strong>{song.title}</strong></Link>
               {isOwner && <div className="sunday-controls">
                 <button className="icon-button song-reorder-handle" type="button" {...reordering.getHandleProps(index, song.id, song.title)}><GripVertical size={17} /></button>
                 <button className="icon-button" onClick={() => {
