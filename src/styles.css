@@ -1940,6 +1940,115 @@ nav {
   cursor: default;
 }
 
+.saved-schedule-dropdown {
+  position: relative;
+  z-index: 35;
+  width: 260px;
+  max-width: 100%;
+  margin-top: 12px;
+}
+
+.saved-schedule-dropdown-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 42px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--paper);
+  color: var(--ink);
+  padding: 9px 12px;
+  font: 500 12px 'DM Sans', sans-serif;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease, box-shadow 150ms ease;
+}
+
+.saved-schedule-dropdown-trigger span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.saved-schedule-dropdown-trigger svg {
+  flex: 0 0 auto;
+  transition: transform 160ms ease;
+}
+
+.saved-schedule-dropdown-trigger.open svg {
+  transform: rotate(180deg);
+}
+
+.saved-schedule-dropdown-trigger:hover,
+.saved-schedule-dropdown-trigger.open,
+.saved-schedule-dropdown-trigger:focus-visible {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px var(--gold-wash);
+  outline: none;
+}
+
+.saved-schedule-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 60;
+  width: 100%;
+  max-height: 240px;
+  overflow-y: auto;
+  display: grid;
+  gap: 2px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--paper);
+  box-shadow: 0 12px 28px rgba(33, 28, 22, 0.16);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-5px) scale(0.985);
+  transform-origin: top left;
+  pointer-events: none;
+  transition: opacity 140ms ease, transform 140ms ease, visibility 140ms;
+}
+
+.saved-schedule-dropdown-menu.open {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+.saved-schedule-dropdown-option {
+  width: 100%;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  padding: 9px;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.saved-schedule-dropdown-option:hover,
+.saved-schedule-dropdown-option.active {
+  background: var(--gold-wash);
+}
+
+.saved-schedule-dropdown-option.selected {
+  background: var(--gold-wash);
+  color: var(--gold-deep);
+  font-weight: 600;
+  box-shadow: inset 2px 0 0 var(--gold);
+}
+
+:root[data-theme='dark'] .saved-schedule-dropdown-menu {
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
+}
+
 .private-session-name-field,
 .private-session-date-field,
 .private-session-create-form label {

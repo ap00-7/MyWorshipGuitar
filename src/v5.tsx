@@ -210,6 +210,97 @@ function AppDatePicker({ value, onChange, label, sundaysOnly = false }: { value:
   )
 }
 
+function SavedScheduleDropdown({ value, options, onChange, label }: { value: string; options: Array<{ id: string; label: string }>; onChange: (value: string) => void; label: string }) {
+  const [open, setOpen] = useState(false)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const optionRefs = useRef<Array<HTMLButtonElement | null>>([])
+  const [activeIndex, setActiveIndex] = useState(() => Math.max(0, options.findIndex((option) => option.id === value)))
+  const selected = options.find((option) => option.id === value)
+
+  useEffect(() => {
+    const closeOnOutsidePointer = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', closeOnOutsidePointer)
+    return () => document.removeEventListener('pointerdown', closeOnOutsidePointer)
+  }, [])
+
+  useEffect(() => {
+    if (open) optionRefs.current[activeIndex]?.focus()
+  }, [open, activeIndex])
+
+  useEffect(() => {
+    setActiveIndex(Math.max(0, options.findIndex((option) => option.id === value)))
+  }, [value, options])
+
+  const selectOption = (id: string) => {
+    onChange(id)
+    setOpen(false)
+    requestAnimationFrame(() => triggerRef.current?.focus())
+  }
+
+  const handleTriggerKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      setActiveIndex(event.key === 'ArrowUp' ? options.length - 1 : Math.max(0, options.findIndex((option) => option.id === value)))
+      setOpen(true)
+    } else if (event.key === 'Escape') {
+      setOpen(false)
+    }
+  }
+
+  const handleOptionKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      const offset = event.key === 'ArrowDown' ? 1 : -1
+      const nextIndex = (index + offset + options.length) % options.length
+      setActiveIndex(nextIndex)
+      optionRefs.current[nextIndex]?.focus()
+    } else if (event.key === 'Escape') {
+      event.preventDefault()
+      setOpen(false)
+      triggerRef.current?.focus()
+    } else if (event.key === 'Home') {
+      event.preventDefault()
+      setActiveIndex(0)
+      optionRefs.current[0]?.focus()
+    } else if (event.key === 'End') {
+      event.preventDefault()
+      setActiveIndex(options.length - 1)
+      optionRefs.current[options.length - 1]?.focus()
+    }
+  }
+
+  return (
+    <div className="saved-schedule-dropdown" ref={rootRef}>
+      <button ref={triggerRef} type="button" className={`saved-schedule-dropdown-trigger${open ? ' open' : ''}`} aria-label={label} aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((current) => !current)} onKeyDown={handleTriggerKeyDown}>
+        <span>{selected?.label ?? ''}</span>
+        <ChevronDown size={15} aria-hidden="true" />
+      </button>
+      <div className={`saved-schedule-dropdown-menu${open ? ' open' : ''}`} role="listbox" aria-label={label}>
+        {options.map((option, index) => (
+          <button
+            ref={(element) => { optionRefs.current[index] = element }}
+            key={option.id}
+            type="button"
+            role="option"
+            aria-selected={option.id === value}
+            className={`saved-schedule-dropdown-option${option.id === value ? ' selected' : ''}${index === activeIndex ? ' active' : ''}`}
+            onMouseEnter={() => setActiveIndex(index)}
+            onFocus={() => setActiveIndex(index)}
+            onClick={() => selectOption(option.id)}
+            onKeyDown={(event) => handleOptionKeyDown(event, index)}
+            tabIndex={open ? 0 : -1}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 const sectionTypes = ['Verse', 'Chorus', 'Bridge', 'Pre-Chorus', 'Intro'] as const
 const isSectionType = (name: string) => sectionTypes.some((sectionType) => sectionType === name)
 
@@ -1655,7 +1746,7 @@ export function PrivateSessionPage({ songs, sessions, isOwner, uniqueEventDates,
           <div className="eyebrow">Flexible schedule</div>
           <h1>Events</h1>
           <h2 className="private-session-event-name">{session.name || 'Event'}</h2>
-          <select className="private-session-selector" value={session.id} onChange={(event) => { const nextId = event.target.value; onSelectedEventIdChange(nextId); navigate(`/private-session?session=${encodeURIComponent(nextId)}`, { replace: true }) }} aria-label="Select event date">{sortedSessions.map((item) => <option key={item.id} value={item.id}>{formatSessionDate(item.date)}</option>)}</select>
+          <SavedScheduleDropdown value={session.id} options={sortedSessions.map((item) => ({ id: item.id, label: formatSessionDate(item.date) }))} onChange={(nextId) => { onSelectedEventIdChange(nextId); navigate(`/private-session?session=${encodeURIComponent(nextId)}`, { replace: true }) }} label="Select event date" />
           {isOwner && <label className="private-session-name-field">Event Name<input type="text" value={sessionName} placeholder="Event" onChange={(event) => { setSessionName(event.target.value); sessionNameDirty.current = true; setSessionNameError('') }} /><button type="button" className="secondary-button" onClick={() => void saveSessionName()} disabled={isSavingSessionName}>{isSavingSessionName ? 'Saving...' : 'Save'}</button>{sessionNameError && <span className="form-error" role="alert">{sessionNameError}</span>}</label>}
           {isOwner && <label className="private-session-date-field">Date<AppDatePicker value={session.date} label="Event date" onChange={(nextDate) => { if (nextDate) void onUpdate({ ...session, date: nextDate }) }} /></label>}
         </div>
@@ -1791,9 +1882,7 @@ export function SundayPageV5({ songs, setlists, settings, onCreate, onUpdate, on
         <div>
           <div className="eyebrow">This week's worship service</div>
           <h1>Sunday Service</h1>
-          <select className="sunday-selector" value={sunday.id} onChange={(event) => setSelectedSundayId(event.target.value)} aria-label="Select Sunday schedule">
-            {sundaySetlists.map((item) => <option key={item.id} value={item.id}>{formatSundayTitle(item.date)}</option>)}
-          </select>
+          <SavedScheduleDropdown value={sunday.id} options={sundaySetlists.map((item) => ({ id: item.id, label: formatSundayTitle(item.date) }))} onChange={setSelectedSundayId} label="Select Sunday schedule" />
           {isOwner && <AppDatePicker value={sunday.date} label="Sunday date" sundaysOnly onChange={(nextDate) => {
             const validDate = toIsoDate(nextDate)
             if (validDate && isSundayIso(validDate)) void onUpdate({ ...sunday, date: validDate })
