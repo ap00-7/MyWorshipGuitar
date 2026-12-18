@@ -2513,6 +2513,11 @@ nav {
     grid-template-columns: 1fr;
   }
 
+  .private-session-layout.editing,
+  .sunday-layout.editing {
+    grid-template-columns: 1fr;
+  }
+
   .private-session-header {
     align-items: stretch;
     flex-direction: column;
