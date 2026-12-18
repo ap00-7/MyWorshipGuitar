@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, typ
 import { ArrowDown, ArrowUp, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Copy, GripVertical, Image as ImageIcon, Info, Moon, Plus, Save, Search, Sun, Trash2, Upload, X } from 'lucide-react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { parseImportedChordText, readChordSheetImage } from './chordImport'
-import { capoShapeKey, chooseBestGuitar2Option, chooseDisplayedSunday, findSongTitleMatches, formatSundayDateParts, formatSundayTitle, formatTransposedChordLine, generateCompatibleGuitar2Options, guitar2ProgressionAtCapo, isIsoDate, isSundayIso, keyOptions, nextUnusedSundayIso, normalizeKey, normalizeSongTitle, noteIndex, parseChordProgression, shiftKey, simplifyChord, sortSongsByTitle, soundingKey, startingChordOptions, suggestGuitar2Arrangement, suggestGuitar2Progression, toIsoDate, transposeChord, transposeProgressionText, type Notation } from './music'
+import { capoShapeKey, chooseBestGuitar2Option, chooseDisplayedSunday, findSongTitleMatches, formatLocalIsoDate, formatSundayDateParts, formatSundayTitle, formatTransposedChordLine, generateCompatibleGuitar2Options, guitar2ProgressionAtCapo, isIsoDate, isSundayIso, keyOptions, nextUnusedSundayIso, normalizeKey, normalizeSongTitle, noteIndex, parseChordProgression, parseLocalIsoDate, shiftKey, simplifyChord, sortSongsByTitle, soundingKey, startingChordOptions, suggestGuitar2Arrangement, suggestGuitar2Progression, toIsoDate, transposeChord, transposeProgressionText, type Notation } from './music'
 import type { PrivateSession, Section, Settings, Setlist, Song, SundaySectionKey, SundaySections } from './data'
 import { BrandLogo } from './components/BrandLogo'
 import { duplicateEventFlowSong, duplicateWorshipFlowSong, getWorshipFlowStartingChord, moveEventFlowSong, moveWorshipFlowSong, orderedEventFlowIds, orderedWorshipFlowIds, selectEventFlowSong, selectWorshipFlowSong, type WorshipFlowStartingChordPreferences } from './worshipFlow'
@@ -125,6 +125,86 @@ function SundaySectionDropdown({ value, onChange }: { value: SundaySectionKey; o
             {sundaySectionNames[key]}
           </button>
         ))}
+      </div>
+    </div>
+  )
+}
+
+function AppDatePicker({ value, onChange, label, sundaysOnly = false }: { value: string; onChange: (value: string) => void; label: string; sundaysOnly?: boolean }) {
+  const [open, setOpen] = useState(false)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const selectedDate = parseLocalIsoDate(value)
+  const [viewDate, setViewDate] = useState(() => selectedDate ?? new Date())
+
+  useEffect(() => {
+    const closeOnOutsidePointer = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', closeOnOutsidePointer)
+    return () => document.removeEventListener('pointerdown', closeOnOutsidePointer)
+  }, [])
+
+  useEffect(() => {
+    if (open) setViewDate(selectedDate ?? new Date())
+  }, [open, value])
+
+  const year = viewDate.getFullYear()
+  const month = viewDate.getMonth()
+  const monthLabel = new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric' }).format(viewDate)
+  const firstWeekday = new Date(year, month, 1).getDay()
+  const daysInMonth = new Date(year, month + 1, 0).getDate()
+  const cells = [
+    ...Array.from({ length: firstWeekday }, () => null),
+    ...Array.from({ length: daysInMonth }, (_, index) => index + 1),
+  ]
+
+  const moveMonth = (amount: number) => setViewDate((current) => new Date(current.getFullYear(), current.getMonth() + amount, 1))
+  const moveYear = (amount: number) => setViewDate((current) => new Date(current.getFullYear() + amount, current.getMonth(), 1))
+
+  const selectDay = (day: number) => {
+    const next = formatLocalIsoDate(new Date(year, month, day))
+    if (sundaysOnly && !isSundayIso(next)) return
+    onChange(next)
+    setOpen(false)
+    requestAnimationFrame(() => triggerRef.current?.focus())
+  }
+
+  const displayDate = selectedDate
+    ? new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', year: 'numeric' }).format(selectedDate)
+    : value
+
+  return (
+    <div className="app-date-picker" ref={rootRef}>
+      <button ref={triggerRef} type="button" className={`app-date-picker-trigger${open ? ' open' : ''}`} aria-label={label} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen((current) => !current)}>
+        <CalendarDays size={15} aria-hidden="true" />
+        <span>{displayDate}</span>
+        <ChevronDown size={15} aria-hidden="true" />
+      </button>
+      <div className={`app-date-picker-calendar${open ? ' open' : ''}`} role="dialog" aria-label={label}>
+        <div className="app-date-picker-navigation">
+          <button type="button" onClick={() => moveYear(-1)} aria-label="Previous year">«</button>
+          <button type="button" onClick={() => moveMonth(-1)} aria-label="Previous month">‹</button>
+          <strong>{monthLabel}</strong>
+          <button type="button" onClick={() => moveMonth(1)} aria-label="Next month">›</button>
+          <button type="button" onClick={() => moveYear(1)} aria-label="Next year">»</button>
+        </div>
+        <div className="app-date-picker-weekdays" aria-hidden="true">
+          {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((day) => <span key={day}>{day}</span>)}
+        </div>
+        <div className="app-date-picker-days">
+          {cells.map((day, index) => {
+            if (!day) return <span className="app-date-picker-empty" key={`empty-${index}`} />
+            const iso = formatLocalIsoDate(new Date(year, month, day))
+            const isSelected = iso === value
+            const disabled = sundaysOnly && !isSundayIso(iso)
+            return (
+              <button key={iso} type="button" disabled={disabled} className={isSelected ? 'selected' : ''} aria-pressed={isSelected} onClick={() => selectDay(day)}>
+                {day}
+              </button>
+            )
+          })}
+        </div>
       </div>
     </div>
   )
@@ -1577,7 +1657,7 @@ export function PrivateSessionPage({ songs, sessions, isOwner, uniqueEventDates,
           <h2 className="private-session-event-name">{session.name || 'Event'}</h2>
           <select className="private-session-selector" value={session.id} onChange={(event) => { const nextId = event.target.value; onSelectedEventIdChange(nextId); navigate(`/private-session?session=${encodeURIComponent(nextId)}`, { replace: true }) }} aria-label="Select event date">{sortedSessions.map((item) => <option key={item.id} value={item.id}>{formatSessionDate(item.date)}</option>)}</select>
           {isOwner && <label className="private-session-name-field">Event Name<input type="text" value={sessionName} placeholder="Event" onChange={(event) => { setSessionName(event.target.value); sessionNameDirty.current = true; setSessionNameError('') }} /><button type="button" className="secondary-button" onClick={() => void saveSessionName()} disabled={isSavingSessionName}>{isSavingSessionName ? 'Saving...' : 'Save'}</button>{sessionNameError && <span className="form-error" role="alert">{sessionNameError}</span>}</label>}
-          {isOwner && <label className="private-session-date-field">Date<input className="private-session-date-input" type="date" value={session.date} onChange={(event) => { const nextDate = event.target.value; if (nextDate) void onUpdate({ ...session, date: nextDate }); }} aria-label="Event date" /></label>}
+          {isOwner && <label className="private-session-date-field">Date<AppDatePicker value={session.date} label="Event date" onChange={(nextDate) => { if (nextDate) void onUpdate({ ...session, date: nextDate }) }} /></label>}
         </div>
         <div className="private-session-actions">
           {sessionVisibilityToggle}
@@ -1714,10 +1794,10 @@ export function SundayPageV5({ songs, setlists, settings, onCreate, onUpdate, on
           <select className="sunday-selector" value={sunday.id} onChange={(event) => setSelectedSundayId(event.target.value)} aria-label="Select Sunday schedule">
             {sundaySetlists.map((item) => <option key={item.id} value={item.id}>{formatSundayTitle(item.date)}</option>)}
           </select>
-          {isOwner && <input className="sunday-date-input" type="date" value={sunday.date} onChange={(event) => {
-            const nextDate = toIsoDate(event.target.value)
-            if (nextDate && isSundayIso(nextDate)) void onUpdate({ ...sunday, date: nextDate })
-          }} aria-label="Sunday date" />}
+          {isOwner && <AppDatePicker value={sunday.date} label="Sunday date" sundaysOnly onChange={(nextDate) => {
+            const validDate = toIsoDate(nextDate)
+            if (validDate && isSundayIso(validDate)) void onUpdate({ ...sunday, date: validDate })
+          }} />}
         </div>
         <div className="sunday-header-actions">
           <Link className="secondary-button" to={`/worship-flow?sunday=${encodeURIComponent(sunday.id)}`}>Worship Flow</Link>

@@ -1784,6 +1784,162 @@ nav {
   max-width: 220px;
 }
 
+.app-date-picker {
+  position: relative;
+  z-index: 40;
+  width: 220px;
+  max-width: 100%;
+  margin-top: 12px;
+}
+
+.app-date-picker-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 42px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  padding: 9px 11px;
+  font: 500 12px 'DM Sans', sans-serif;
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease, box-shadow 150ms ease;
+}
+
+.app-date-picker-trigger span {
+  flex: 1;
+  text-align: left;
+}
+
+.app-date-picker-trigger svg:last-child {
+  transition: transform 160ms ease;
+}
+
+.app-date-picker-trigger.open svg:last-child {
+  transform: rotate(180deg);
+}
+
+.app-date-picker-trigger:hover,
+.app-date-picker-trigger.open,
+.app-date-picker-trigger:focus-visible {
+  border-color: var(--gold);
+  background: var(--paper);
+  box-shadow: 0 0 0 3px var(--gold-wash);
+  outline: none;
+}
+
+.app-date-picker-calendar {
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 0;
+  z-index: 50;
+  width: 292px;
+  max-width: calc(100vw - 32px);
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow: 0 14px 34px rgba(33, 28, 22, 0.18);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-5px) scale(0.985);
+  transform-origin: top left;
+  pointer-events: none;
+  transition: opacity 150ms ease, transform 150ms ease, visibility 150ms;
+}
+
+.app-date-picker-calendar.open {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+:root[data-theme='dark'] .app-date-picker-calendar {
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.48);
+}
+
+.app-date-picker-navigation {
+  display: grid;
+  grid-template-columns: 28px 28px 1fr 28px 28px;
+  align-items: center;
+  gap: 3px;
+  margin-bottom: 10px;
+  color: var(--ink);
+}
+
+.app-date-picker-navigation strong {
+  font-size: 13px;
+  text-align: center;
+}
+
+.app-date-picker-navigation button {
+  height: 28px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.app-date-picker-navigation button:hover,
+.app-date-picker-navigation button:focus-visible {
+  background: var(--gold-wash);
+  color: var(--gold-deep);
+  outline: none;
+}
+
+.app-date-picker-weekdays,
+.app-date-picker-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+}
+
+.app-date-picker-weekdays {
+  margin-bottom: 3px;
+  color: var(--muted);
+  font-size: 10px;
+  text-align: center;
+}
+
+.app-date-picker-days button,
+.app-date-picker-empty {
+  aspect-ratio: 1;
+  min-width: 0;
+}
+
+.app-date-picker-days button {
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font: 500 12px 'DM Sans', sans-serif;
+  cursor: pointer;
+}
+
+.app-date-picker-days button:hover:not(:disabled),
+.app-date-picker-days button:focus-visible {
+  background: var(--gold-wash);
+  outline: 1px solid var(--gold-line);
+}
+
+.app-date-picker-days button.selected {
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(189, 79, 53, 0.24);
+}
+
+.app-date-picker-days button:disabled {
+  color: var(--muted);
+  opacity: 0.38;
+  cursor: default;
+}
+
 .private-session-name-field,
 .private-session-date-field,
 .private-session-create-form label {
