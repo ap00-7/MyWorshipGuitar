@@ -1,5 +1,5 @@
-import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type TouchEvent } from 'react'
-import { ArrowDown, ArrowUp, CalendarDays, ChevronLeft, ChevronRight, Copy, GripVertical, Image as ImageIcon, Info, Moon, Plus, Save, Search, Sun, Trash2, Upload, X } from 'lucide-react'
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type TouchEvent } from 'react'
+import { ArrowDown, ArrowUp, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Copy, GripVertical, Image as ImageIcon, Info, Moon, Plus, Save, Search, Sun, Trash2, Upload, X } from 'lucide-react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { parseImportedChordText, readChordSheetImage } from './chordImport'
 import { capoShapeKey, chooseBestGuitar2Option, chooseDisplayedSunday, findSongTitleMatches, formatSundayDateParts, formatSundayTitle, formatTransposedChordLine, generateCompatibleGuitar2Options, guitar2ProgressionAtCapo, isIsoDate, isSundayIso, keyOptions, nextUnusedSundayIso, normalizeKey, normalizeSongTitle, noteIndex, parseChordProgression, shiftKey, simplifyChord, sortSongsByTitle, soundingKey, startingChordOptions, suggestGuitar2Arrangement, suggestGuitar2Progression, toIsoDate, transposeChord, transposeProgressionText, type Notation } from './music'
@@ -35,6 +35,101 @@ function normalizeSundaySections(setlist: Setlist): SundaySections {
 function combinedSundaySongIds(sections: SundaySections) {
   return sundaySectionKeys.flatMap((key) => sections[key].enabled ? sections[key].songIds : [])
 }
+
+function SundaySectionDropdown({ value, onChange }: { value: SundaySectionKey; onChange: (value: SundaySectionKey) => void }) {
+  const [open, setOpen] = useState(false)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const optionRefs = useRef<Array<HTMLButtonElement | null>>([])
+  const [activeIndex, setActiveIndex] = useState(() => sundaySectionKeys.indexOf(value))
+
+  useEffect(() => {
+    const closeOnOutsidePointer = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', closeOnOutsidePointer)
+    return () => document.removeEventListener('pointerdown', closeOnOutsidePointer)
+  }, [])
+
+  useEffect(() => {
+    if (open) optionRefs.current[activeIndex]?.focus()
+  }, [open, activeIndex])
+
+  const selectOption = (key: SundaySectionKey) => {
+    onChange(key)
+    setOpen(false)
+    requestAnimationFrame(() => triggerRef.current?.focus())
+  }
+
+  const handleTriggerKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      setActiveIndex(event.key === 'ArrowUp' ? sundaySectionKeys.length - 1 : sundaySectionKeys.indexOf(value))
+      setOpen(true)
+    } else if (event.key === 'Escape') {
+      setOpen(false)
+    }
+  }
+
+  const handleOptionKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      const offset = event.key === 'ArrowDown' ? 1 : -1
+      const nextIndex = (index + offset + sundaySectionKeys.length) % sundaySectionKeys.length
+      setActiveIndex(nextIndex)
+      optionRefs.current[nextIndex]?.focus()
+    } else if (event.key === 'Escape') {
+      event.preventDefault()
+      setOpen(false)
+      triggerRef.current?.focus()
+    } else if (event.key === 'Home') {
+      event.preventDefault()
+      setActiveIndex(0)
+      optionRefs.current[0]?.focus()
+    } else if (event.key === 'End') {
+      event.preventDefault()
+      setActiveIndex(sundaySectionKeys.length - 1)
+      optionRefs.current[sundaySectionKeys.length - 1]?.focus()
+    }
+  }
+
+  return (
+    <div className="sunday-section-dropdown" ref={rootRef}>
+      <button
+        ref={triggerRef}
+        type="button"
+        className={`sunday-section-dropdown-trigger${open ? ' open' : ''}`}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((current) => !current)}
+        onKeyDown={handleTriggerKeyDown}
+      >
+        <span>{sundaySectionNames[value]}</span>
+        <ChevronDown size={15} aria-hidden="true" />
+      </button>
+      <div className={`sunday-section-dropdown-menu${open ? ' open' : ''}`} role="listbox" aria-label="Section to add songs to">
+        {sundaySectionKeys.map((key, index) => (
+          <button
+            ref={(element) => { optionRefs.current[index] = element }}
+            key={key}
+            type="button"
+            role="option"
+            aria-selected={key === value}
+            className={`sunday-section-dropdown-option${key === value ? ' selected' : ''}${index === activeIndex ? ' active' : ''}`}
+            onMouseEnter={() => setActiveIndex(index)}
+            onFocus={() => setActiveIndex(index)}
+            onClick={() => selectOption(key)}
+            onKeyDown={(event) => handleOptionKeyDown(event, index)}
+            tabIndex={open ? 0 : -1}
+          >
+            {sundaySectionNames[key]}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 const sectionTypes = ['Verse', 'Chorus', 'Bridge', 'Pre-Chorus', 'Intro'] as const
 const isSectionType = (name: string) => sectionTypes.some((sectionType) => sectionType === name)
 
@@ -1578,6 +1673,7 @@ export function SundayPageV5({ songs, setlists, settings, onCreate, onUpdate, on
   const [selectedSundayId, setSelectedSundayId] = useState(() => searchParams.get('sunday') || '')
   const [query, setQuery] = useState('')
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+  const [addSectionKey, setAddSectionKey] = useState<SundaySectionKey>('worship')
   const sundaySetlists = setlists.filter((item) => isSundayIso(item.date))
   const defaultSunday = chooseDisplayedSunday(sundaySetlists) ?? sundaySetlists[0]
   const sunday = sundaySetlists.find((item) => item.id === selectedSundayId) ?? defaultSunday
@@ -1606,7 +1702,6 @@ export function SundayPageV5({ songs, setlists, settings, onCreate, onUpdate, on
     )
   }
 
-  const [addSectionKey, setAddSectionKey] = useState<SundaySectionKey>('worship')
   const assignedIds = sundaySectionKeys.flatMap((key) => sundaySections[key].songIds)
   const available = songs.filter((song) => !assignedIds.includes(song.id) && song.title.toLowerCase().includes(query.toLowerCase()))
 
@@ -1651,9 +1746,7 @@ export function SundayPageV5({ songs, setlists, settings, onCreate, onUpdate, on
             <Search size={16} />
             <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search songs" />
           </div>
-          <select className="sunday-section-add-select" value={addSectionKey} onChange={(event) => setAddSectionKey(event.target.value as SundaySectionKey)} aria-label="Section to add songs to">
-            {sundaySectionKeys.map((key) => <option key={key} value={key}>{sundaySectionNames[key]}</option>)}
-          </select>
+          <SundaySectionDropdown value={addSectionKey} onChange={setAddSectionKey} />
 
           <div className="available-list">
             {available.length ? available.map((song) => (

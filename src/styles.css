@@ -1980,15 +1980,105 @@ nav {
   font-size: 12px;
 }
 
-.sunday-section-add-select {
+.sunday-section-dropdown {
+  position: relative;
+  z-index: 20;
   width: 100%;
-  margin: 10px 0 0;
+  margin-top: 10px;
+}
+
+.sunday-section-dropdown-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--panel);
-  color: var(--text);
-  padding: 7px 8px;
+  color: var(--ink);
+  padding: 8px 9px;
   font-size: 12px;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease, box-shadow 150ms ease;
+}
+
+.sunday-section-dropdown-trigger svg {
+  flex: 0 0 auto;
+  transition: transform 160ms ease;
+}
+
+.sunday-section-dropdown-trigger.open svg {
+  transform: rotate(180deg);
+}
+
+.sunday-section-dropdown-trigger:hover,
+.sunday-section-dropdown-trigger.open,
+.sunday-section-dropdown-trigger:focus-visible {
+  border-color: var(--gold);
+  background: var(--paper);
+  box-shadow: 0 0 0 3px var(--gold-wash);
+  outline: none;
+}
+
+.sunday-section-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  display: grid;
+  gap: 2px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--paper);
+  box-shadow: 0 12px 28px rgba(33, 28, 22, 0.16);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-5px) scale(0.985);
+  transform-origin: top;
+  pointer-events: none;
+  transition: opacity 140ms ease, transform 140ms ease, visibility 140ms;
+}
+
+.sunday-section-dropdown-menu.open {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+.sunday-section-dropdown-option {
+  width: 100%;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  padding: 8px 9px;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.sunday-section-dropdown-option:hover,
+.sunday-section-dropdown-option.active {
+  background: var(--gold-wash);
+}
+
+.sunday-section-dropdown-option.selected {
+  background: var(--gold-wash);
+  color: var(--gold-deep);
+  font-weight: 600;
+  box-shadow: inset 2px 0 0 var(--gold);
+}
+
+:root[data-theme='dark'] .sunday-section-dropdown-menu {
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
 }
 
 .private-session-song,
