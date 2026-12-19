@@ -10,6 +10,7 @@ import { barreSegments, fretboardRow, guitarStringNames, guitarStringNumbers, st
 import { chordDefinitions } from './chordDefinitions'
 import type { ChordDefinition } from './chordDefinitions'
 import { useSongReordering } from './songReordering'
+import { useScreenWakeLock } from './useScreenWakeLock'
 
 const editorKey = () => crypto.randomUUID()
 const sundaySectionKeys: SundaySectionKey[] = ['worship', 'message', 'communion', 'contribution', 'closing']
@@ -303,26 +304,6 @@ function SavedScheduleDropdown({ value, options, onChange, label }: { value: str
 
 const sectionTypes = ['Verse', 'Chorus', 'Bridge', 'Pre-Chorus', 'Intro'] as const
 const isSectionType = (name: string) => sectionTypes.some((sectionType) => sectionType === name)
-
-function useScreenWakeLock(enabled: boolean) {
-  useEffect(() => {
-    type WakeLock = { release: () => Promise<void> }
-    if (!enabled) return
-    const wakeLock = navigator as Navigator & { wakeLock?: { request: (type: 'screen') => Promise<WakeLock> } }
-    let sentinel: WakeLock | null = null
-    const requestWakeLock = async () => {
-      if (document.hidden || !wakeLock.wakeLock) return
-      try { sentinel = await wakeLock.wakeLock.request('screen') } catch { sentinel = null }
-    }
-    const handleVisibilityChange = () => { if (!document.hidden) void requestWakeLock() }
-    void requestWakeLock()
-    document.addEventListener('visibilitychange', handleVisibilityChange)
-    return () => {
-      document.removeEventListener('visibilitychange', handleVisibilityChange)
-      if (sentinel) void sentinel.release()
-    }
-  }, [enabled])
-}
 
 function ConfirmDialog({ open, title, message, confirmLabel = 'Delete', cancelLabel = 'Cancel', onConfirm, onCancel }: { open: boolean; title: string; message: string; confirmLabel?: string; cancelLabel?: string; onConfirm: () => Promise<void> | void; onCancel: () => void }) {
   const cancelButtonRef = useRef<HTMLButtonElement>(null)
@@ -620,7 +601,7 @@ export function SongPage({ songs, setlists, privateSessions, settings, isOwner, 
   const navigate = useNavigate()
   const song = songs.find((item) => item.id === songId)
   const requestedContext = searchParams.get('context')
-  const context = requestedContext === 'sunday' ? 'sunday' : requestedContext === 'private-session' && isOwner ? 'private-session' : 'songs'
+  const context = requestedContext === 'sunday' ? 'sunday' : requestedContext === 'private-session' ? 'private-session' : 'songs'
   const sundayId = searchParams.get('sunday')
   const sunday = setlists.find((item) => item.id === sundayId)
   const sessionId = searchParams.get('session')
@@ -694,7 +675,7 @@ export function SongPage({ songs, setlists, privateSessions, settings, isOwner, 
     setSelectedGuitar2Option((current) => current.shapeKey === nextOption.shapeKey && current.capo === nextOption.capo && current.concertKey === nextOption.concertKey ? current : nextOption)
   }, [compatibleGuitar2Options, viewKey1, selectedGuitar2Option, guitar1Progression, effectiveGuitar1Capo, settings.notation])
 
-  useScreenWakeLock(Boolean(song?.id))
+  useScreenWakeLock(Boolean(song?.id && (context === 'sunday' || context === 'private-session')))
 
   if (!song) {
     return <Empty title="Song not found" />
@@ -1940,7 +1921,6 @@ export function SundayPageV5({ songs, setlists, settings, onCreate, onUpdate, on
 }
 
 export function WorshipFlowPage({ songs, setlists, worshipFlows, startingChords, capoOverrides, onStartingChordChange, onStartingChordReset, settings, fontScale, onFontScale, isOwner, onSaveFlow }: { songs: Song[]; setlists: Setlist[]; worshipFlows: Record<string, string[]>; startingChords: WorshipFlowStartingChordPreferences; capoOverrides: Record<string, Record<string, number>>; onStartingChordChange: (sundayId: string, occurrenceIndex: number, songId: string, key: string) => void; onStartingChordReset: (sundayId: string, occurrenceIndex: number, songId: string) => void; settings: Settings; fontScale: number; onFontScale: (fontScale: number) => void; isOwner: boolean; onSaveFlow: (sundayId: string, songIds: string[]) => Promise<void> }) {
-  useScreenWakeLock(true)
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const sundaySetlists = setlists.filter((item) => isSundayIso(item.date))
@@ -1959,6 +1939,7 @@ export function WorshipFlowPage({ songs, setlists, worshipFlows, startingChords,
   const [saveError, setSaveError] = useState('')
   const flowIds = orderedWorshipFlowIds(availableIds, draftFlowIds ?? savedFlowIds)
   const flowSongs = flowIds.map((songId) => availableSongs.find((song) => song.id === songId)).filter((song): song is Song => Boolean(song))
+  useScreenWakeLock(flowSongs.length > 0)
 
   useEffect(() => {
     setEditing(false)
@@ -2117,7 +2098,6 @@ export function EventFlowPage({ songs, sessions, eventFlows, startingChords, cap
   isOwner: boolean
   onSaveFlow: (sessionId: string, songIds: string[]) => Promise<void>
 }) {
-  useScreenWakeLock(true)
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const sortedSessions = [...sessions].sort((left, right) => (right.date || '').localeCompare(left.date || ''))
@@ -2136,6 +2116,7 @@ export function EventFlowPage({ songs, sessions, eventFlows, startingChords, cap
   const [selectedChord, setSelectedChord] = useState<ChordDefinition | null>(null)
   const flowIds = orderedEventFlowIds(availableIds, draftFlowIds ?? savedFlowIds)
   const flowSongs = flowIds.map((songId) => availableSongs.find((song) => song.id === songId)).filter((song): song is Song => Boolean(song))
+  useScreenWakeLock(flowSongs.length > 0)
 
   useEffect(() => {
     setEditing(false)
