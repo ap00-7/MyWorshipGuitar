@@ -1833,13 +1833,13 @@ export function SundayPageV5({ songs, setlists, settings, onCreate, onUpdate, on
   const defaultSunday = chooseDisplayedSunday(sundaySetlists) ?? sundaySetlists[0]
   const sunday = sundaySetlists.find((item) => item.id === selectedSundayId) ?? defaultSunday
   const previous = sundaySetlists.find((item) => item.id !== sunday?.id)
-  const sundaySections = normalizeSundaySections(sunday)
+  const sundaySections = sunday ? normalizeSundaySections(sunday) : null
 
   useEffect(() => {
     if (sunday && sunday.id !== selectedSundayId) setSelectedSundayId(sunday.id)
   }, [selectedSundayId, sunday])
 
-  if (!sunday) {
+  if (!sunday || !sundaySections) {
     return (
       <div className="page">
         <header className="sunday-header">
