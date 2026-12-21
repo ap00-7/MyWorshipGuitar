@@ -286,6 +286,41 @@ nav {
   font-size: 13px;
 }
 
+.app-runtime-error {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--page);
+}
+
+.app-runtime-error-card {
+  width: min(560px, 100%);
+  padding: 32px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.12);
+  text-align: center;
+}
+
+.app-runtime-error-card h1 {
+  margin: 0 0 12px;
+  font-size: 24px;
+}
+
+.app-runtime-error-card p {
+  margin: 0 0 20px;
+  color: var(--muted);
+}
+
+.app-runtime-error-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
 .auth-page {
   display: flex;
   align-items: center;
