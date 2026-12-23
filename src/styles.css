@@ -286,6 +286,41 @@ nav {
   font-size: 13px;
 }
 
+.app-runtime-error {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--page);
+}
+
+.app-runtime-error-card {
+  width: min(560px, 100%);
+  padding: 32px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.12);
+  text-align: center;
+}
+
+.app-runtime-error-card h1 {
+  margin: 0 0 12px;
+  font-size: 24px;
+}
+
+.app-runtime-error-card p {
+  margin: 0 0 20px;
+  color: var(--muted);
+}
+
+.app-runtime-error-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
 .auth-page {
   display: flex;
   align-items: center;
@@ -394,23 +429,34 @@ nav {
 .v5-home-header {
   position: relative;
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 10px 0 18px;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 10px 0 4px;
   isolation: isolate;
 }
 
-.v5-home-header::after {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(140, 107, 31, 0.58) 16%, var(--gold-line) 25%, var(--gold-light) 50%, var(--gold-line) 75%, rgba(140, 107, 31, 0.58) 84%, transparent);
-  content: '';
-  opacity: 0.55;
-  pointer-events: none;
+.v5-home-header .brand-logo-full {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  font-size: 24px;
+  line-height: 1;
+}
+
+.v5-home-header .brand-logo-full > span {
+  display: inline-flex;
+  white-space: nowrap;
+}
+
+.v5-home-header .brand-logo-full b {
+  display: inline;
+}
+
+.v5-home-header .brand-logo-full img {
+  width: 32px;
+  height: 32px;
 }
 
 .v5-home-header h1, .v5-page-header h1, .v5-song-header h1, .sunday-header h1 {
@@ -419,10 +465,6 @@ nav {
   letter-spacing: -0.05em;
   line-height: 1.05;
   overflow-wrap: anywhere;
-}
-
-.v5-home-header > div > .brand-logo {
-  display: none;
 }
 
 .v5-home-header h1 {
@@ -720,6 +762,41 @@ nav {
   gap: 10px;
   align-items: center;
   margin: 0 0 20px;
+}
+
+.starting-chord-filter {
+  display: grid;
+  grid-template-columns: auto minmax(112px, 140px);
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 5px 6px 5px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: linear-gradient(135deg, var(--gold-wash), var(--paper) 72%);
+  color: var(--muted);
+  font: 500 9px 'DM Mono', monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.starting-chord-filter select {
+  height: 30px;
+  border: 1px solid var(--gold-line);
+  border-radius: 7px;
+  background: var(--paper);
+  color: var(--ink);
+  padding: 0 28px 0 9px;
+  font: 600 13px 'DM Sans', sans-serif;
+  text-transform: none;
+  cursor: pointer;
+}
+
+.starting-chord-filter select:focus-visible {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px var(--gold-wash);
+  outline: none;
 }
 
 .filter-button.selected, .segmented button.selected {
@@ -1784,6 +1861,334 @@ nav {
   max-width: 220px;
 }
 
+.app-date-picker {
+  position: relative;
+  z-index: 40;
+  width: 260px;
+  max-width: 100%;
+  margin-top: 12px;
+}
+
+.app-date-picker-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 42px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  padding: 9px 11px;
+  font: 500 12px 'DM Sans', sans-serif;
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease, box-shadow 150ms ease;
+}
+
+.app-date-picker-trigger span {
+  flex: 1;
+  text-align: left;
+}
+
+.app-date-picker-trigger svg:last-child {
+  transition: transform 160ms ease;
+}
+
+.app-date-picker-trigger.open svg:last-child {
+  transform: rotate(180deg);
+}
+
+.app-date-picker-trigger:hover,
+.app-date-picker-trigger.open,
+.app-date-picker-trigger:focus-visible {
+  border-color: var(--gold);
+  background: var(--paper);
+  box-shadow: 0 0 0 3px var(--gold-wash);
+  outline: none;
+}
+
+.app-date-picker-calendar {
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 0;
+  z-index: 50;
+  width: 292px;
+  max-width: calc(100vw - 32px);
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow: 0 14px 34px rgba(33, 28, 22, 0.18);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-5px) scale(0.985);
+  transform-origin: top left;
+  pointer-events: none;
+  transition: opacity 150ms ease, transform 150ms ease, visibility 150ms;
+}
+
+.app-date-picker-calendar.open {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+:root[data-theme='dark'] .app-date-picker-calendar {
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.48);
+}
+
+.app-date-picker-navigation {
+  display: grid;
+  grid-template-columns: 28px 28px 1fr 28px 28px;
+  align-items: center;
+  gap: 3px;
+  margin-bottom: 10px;
+  color: var(--ink);
+}
+
+.app-date-picker-navigation strong {
+  font-size: 13px;
+  text-align: center;
+}
+
+.app-date-picker-navigation button {
+  height: 28px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.app-date-picker-navigation button:hover,
+.app-date-picker-navigation button:focus-visible {
+  background: var(--gold-wash);
+  color: var(--gold-deep);
+  outline: none;
+}
+
+.app-date-picker-weekdays,
+.app-date-picker-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+}
+
+.app-date-picker-weekdays {
+  margin-bottom: 3px;
+  color: var(--muted);
+  font-size: 10px;
+  text-align: center;
+}
+
+.app-date-picker-days button,
+.app-date-picker-empty {
+  aspect-ratio: 1;
+  min-width: 0;
+}
+
+.app-date-picker-days button {
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font: 500 12px 'DM Sans', sans-serif;
+  cursor: pointer;
+}
+
+.app-date-picker-days button:hover:not(:disabled),
+.app-date-picker-days button:focus-visible {
+  background: var(--gold-wash);
+  outline: 1px solid var(--gold-line);
+}
+
+.app-date-picker-days button.selected {
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(189, 79, 53, 0.24);
+}
+
+.app-date-picker-days button:disabled {
+  color: var(--muted);
+  opacity: 0.38;
+  cursor: default;
+}
+
+.saved-schedule-dropdown {
+  position: relative;
+  z-index: 35;
+  width: 320px;
+  max-width: 100%;
+  margin-top: 12px;
+}
+
+.saved-schedule-dropdown-control {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  height: 58px;
+}
+
+.saved-schedule-dropdown-control > .app-date-picker {
+  width: 58px;
+  height: 58px;
+  margin: 0;
+}
+
+.app-date-picker-icon-trigger {
+  display: grid;
+  width: 58px;
+  height: 58px;
+  place-items: center;
+  border: 1px solid var(--gold-line);
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--gold-wash), var(--paper) 72%);
+  color: var(--gold);
+  cursor: pointer;
+  box-shadow: inset 3px 0 0 var(--gold);
+}
+
+.app-date-picker-icon-trigger:hover,
+.app-date-picker-icon-trigger.open,
+.app-date-picker-icon-trigger:focus-visible {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px var(--gold-wash), inset 3px 0 0 var(--gold);
+  outline: none;
+}
+
+.saved-schedule-dropdown-trigger {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 58px;
+  border: 1px solid var(--gold-line);
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--gold-wash), var(--paper) 58%);
+  color: var(--ink);
+  padding: 8px 14px 8px 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease, box-shadow 150ms ease;
+  box-shadow: inset 3px 0 0 var(--gold);
+}
+
+.saved-schedule-dropdown-calendar {
+  flex: 0 0 auto;
+  color: var(--gold);
+}
+
+.saved-schedule-dropdown-text {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+  flex: 1;
+}
+
+.saved-schedule-dropdown-text small {
+  color: var(--muted);
+  font: 500 9px 'DM Mono', monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.saved-schedule-dropdown-text strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+  font: 600 15px 'DM Sans', sans-serif;
+}
+
+.saved-schedule-dropdown-chevron {
+  flex: 0 0 auto;
+  color: var(--muted);
+  transition: transform 160ms ease;
+}
+
+.saved-schedule-dropdown-trigger.open .saved-schedule-dropdown-chevron {
+  transform: rotate(180deg);
+}
+
+.saved-schedule-dropdown-trigger:hover,
+.saved-schedule-dropdown-trigger.open,
+.saved-schedule-dropdown-trigger:focus-visible {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px var(--gold-wash);
+  outline: none;
+}
+
+.saved-schedule-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  width: 100%;
+  max-height: 0;
+  overflow: hidden;
+  display: grid;
+  gap: 2px;
+  padding: 0 5px;
+  border: 0 solid var(--line);
+  border-radius: 9px;
+  background: var(--paper);
+  box-shadow: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-3px);
+  pointer-events: none;
+  transition: max-height 180ms ease, margin-top 180ms ease, padding 180ms ease, opacity 140ms ease, transform 140ms ease, visibility 140ms, border-width 180ms ease, box-shadow 180ms ease;
+}
+
+.saved-schedule-dropdown-menu.open {
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 5px;
+  border-width: 1px;
+  box-shadow: 0 12px 28px rgba(33, 28, 22, 0.16);
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.saved-schedule-dropdown-option {
+  width: 100%;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  padding: 9px;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.saved-schedule-dropdown-option:hover,
+.saved-schedule-dropdown-option.active {
+  background: var(--gold-wash);
+}
+
+.saved-schedule-dropdown-option.selected {
+  background: var(--gold-wash);
+  color: var(--gold-deep);
+  font-weight: 600;
+  box-shadow: inset 2px 0 0 var(--gold);
+}
+
+:root[data-theme='dark'] .saved-schedule-dropdown-menu {
+  box-shadow: none;
+}
+
+:root[data-theme='dark'] .saved-schedule-dropdown-menu.open {
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
+}
+
 .private-session-name-field,
 .private-session-date-field,
 .private-session-create-form label {
@@ -1802,9 +2207,50 @@ nav {
 }
 
 .private-session-name-field {
+  max-width: 540px;
+}
+
+.private-session-edit-panel {
+  display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
-  max-width: 540px;
+  gap: 16px;
+  margin-top: 18px;
+  padding: 16px;
+  border: 1px solid var(--gold-line);
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--gold-wash), var(--paper) 72%);
+  box-shadow: inset 3px 0 0 var(--gold);
+}
+
+.private-session-edit-fields {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) 240px auto;
+  align-items: end;
+  gap: 12px;
+  min-width: 0;
+}
+
+.private-session-edit-fields .private-session-name-field,
+.private-session-edit-fields .private-session-date-field {
+  max-width: none;
+  margin-top: 0;
+}
+
+.private-session-name-save {
+  min-height: 58px;
+  white-space: nowrap;
+}
+
+.private-session-edit-panel > .private-session-public-toggle {
+  margin: 0 0 8px;
+  white-space: nowrap;
+}
+
+.sunday-edit-date {
+  width: 320px;
+  max-width: 100%;
+  margin-top: 12px;
 }
 
 .private-session-name-field input,
@@ -1915,8 +2361,13 @@ nav {
 .private-session-layout,
 .sunday-layout {
   display: grid;
-  grid-template-columns: 1.2fr 0.8fr;
+  grid-template-columns: 1fr;
   gap: 18px;
+}
+
+.private-session-layout.editing,
+.sunday-layout.editing {
+  grid-template-columns: 1.2fr 0.8fr;
 }
 
 .private-session-songs, .add-sunday-panel {
@@ -1980,15 +2431,105 @@ nav {
   font-size: 12px;
 }
 
-.sunday-section-add-select {
+.sunday-section-dropdown {
+  position: relative;
+  z-index: 20;
   width: 100%;
-  margin: 10px 0 0;
+  margin-top: 10px;
+}
+
+.sunday-section-dropdown-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--panel);
-  color: var(--text);
-  padding: 7px 8px;
+  color: var(--ink);
+  padding: 8px 9px;
   font-size: 12px;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease, box-shadow 150ms ease;
+}
+
+.sunday-section-dropdown-trigger svg {
+  flex: 0 0 auto;
+  transition: transform 160ms ease;
+}
+
+.sunday-section-dropdown-trigger.open svg {
+  transform: rotate(180deg);
+}
+
+.sunday-section-dropdown-trigger:hover,
+.sunday-section-dropdown-trigger.open,
+.sunday-section-dropdown-trigger:focus-visible {
+  border-color: var(--gold);
+  background: var(--paper);
+  box-shadow: 0 0 0 3px var(--gold-wash);
+  outline: none;
+}
+
+.sunday-section-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  display: grid;
+  gap: 2px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--paper);
+  box-shadow: 0 12px 28px rgba(33, 28, 22, 0.16);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-5px) scale(0.985);
+  transform-origin: top;
+  pointer-events: none;
+  transition: opacity 140ms ease, transform 140ms ease, visibility 140ms;
+}
+
+.sunday-section-dropdown-menu.open {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+.sunday-section-dropdown-option {
+  width: 100%;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  padding: 8px 9px;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.sunday-section-dropdown-option:hover,
+.sunday-section-dropdown-option.active {
+  background: var(--gold-wash);
+}
+
+.sunday-section-dropdown-option.selected {
+  background: var(--gold-wash);
+  color: var(--gold-deep);
+  font-weight: 600;
+  box-shadow: inset 2px 0 0 var(--gold);
+}
+
+:root[data-theme='dark'] .sunday-section-dropdown-menu {
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
 }
 
 .private-session-song,
@@ -2147,10 +2688,57 @@ nav {
     grid-template-columns: 1fr;
   }
 
+  .private-session-layout.editing,
+  .sunday-layout.editing {
+    grid-template-columns: 1fr;
+  }
+
   .private-session-header {
     align-items: stretch;
     flex-direction: column;
     gap: 14px;
+  }
+
+  .sunday-header {
+    flex-direction: column;
+  }
+
+  .private-session-header > div:first-child,
+  .sunday-header > div:first-child {
+    width: 100%;
+  }
+
+  .saved-schedule-dropdown,
+  .private-session-date-field {
+    width: 100%;
+    max-width: none;
+  }
+
+  .saved-schedule-dropdown-control > .app-date-picker {
+    width: 58px;
+  }
+
+  .saved-schedule-dropdown-control {
+    width: 100%;
+  }
+
+  .saved-schedule-dropdown-trigger,
+  .app-date-picker-trigger {
+    min-height: 48px;
+    font-size: 15px;
+  }
+
+  .private-session-edit-panel {
+    grid-template-columns: 1fr;
+  }
+
+  .private-session-edit-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .private-session-name-save,
+  .sunday-edit-date {
+    width: 100%;
   }
 
   .private-session-name-field {
@@ -2314,14 +2902,6 @@ nav {
   .v5-home-header, .v5-page-header, .v5-song-header, .sunday-header, .section-heading {
     flex-direction: column;
     align-items: flex-start;
-  }
-
-  .v5-home-header > div > .brand-logo {
-    display: inline-flex;
-  }
-
-  .v5-home-header h1 {
-    margin-top: 8px;
   }
 
   .home-sunday {
@@ -2853,6 +3433,10 @@ nav {
   .v5-search-row {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .starting-chord-filter {
+    grid-template-columns: 1fr 140px;
   }
 
   .primary-button,

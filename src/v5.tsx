@@ -1,8 +1,8 @@
-import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type TouchEvent } from 'react'
-import { ArrowDown, ArrowUp, CalendarDays, ChevronLeft, ChevronRight, Copy, GripVertical, Image as ImageIcon, Info, Moon, Plus, Save, Search, Sun, Trash2, Upload, X } from 'lucide-react'
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type TouchEvent } from 'react'
+import { ArrowDown, ArrowUp, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Copy, GripVertical, Image as ImageIcon, Info, Moon, Plus, Save, Search, Sun, Trash2, Upload, X } from 'lucide-react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { parseImportedChordText, readChordSheetImage } from './chordImport'
-import { capoShapeKey, chooseBestGuitar2Option, chooseDisplayedSunday, findSongTitleMatches, formatSundayDateParts, formatSundayTitle, formatTransposedChordLine, generateCompatibleGuitar2Options, guitar2ProgressionAtCapo, isIsoDate, isSundayIso, keyOptions, nextUnusedSundayIso, normalizeKey, normalizeSongTitle, noteIndex, parseChordProgression, shiftKey, simplifyChord, sortSongsByTitle, soundingKey, startingChordOptions, suggestGuitar2Arrangement, suggestGuitar2Progression, toIsoDate, transposeChord, transposeProgressionText, type Notation } from './music'
+import { capoShapeKey, chooseBestGuitar2Option, chooseDisplayedSunday, findSongTitleMatches, formatLocalIsoDate, formatSundayDateParts, formatSundayTitle, formatTransposedChordLine, generateCompatibleGuitar2Options, guitar2ProgressionAtCapo, isIsoDate, isSundayIso, keyOptions, nextUnusedSundayIso, normalizeKey, normalizeSongTitle, noteIndex, parseChordProgression, parseLocalIsoDate, shiftKey, simplifyChord, sortSongsByTitle, soundingKey, startingChordOptions, suggestGuitar2Arrangement, suggestGuitar2Progression, toIsoDate, transposeChord, transposeProgressionText, type Notation } from './music'
 import type { PrivateSession, Section, Settings, Setlist, Song, SundaySectionKey, SundaySections } from './data'
 import { BrandLogo } from './components/BrandLogo'
 import { duplicateEventFlowSong, duplicateWorshipFlowSong, getWorshipFlowStartingChord, moveEventFlowSong, moveWorshipFlowSong, orderedEventFlowIds, orderedWorshipFlowIds, selectEventFlowSong, selectWorshipFlowSong, type WorshipFlowStartingChordPreferences } from './worshipFlow'
@@ -34,10 +34,288 @@ function normalizeSundaySections(setlist: Setlist): SundaySections {
 }
 
 function combinedSundaySongIds(sections: SundaySections) {
-  return sundaySectionKeys.flatMap((key) => sections[key].enabled ? sections[key].songIds : [])
+  return sundaySectionKeys.flatMap((key) => sections[key].songIds)
 }
+
+function SundaySectionDropdown({ value, onChange }: { value: SundaySectionKey; onChange: (value: SundaySectionKey) => void }) {
+  const [open, setOpen] = useState(false)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const optionRefs = useRef<Array<HTMLButtonElement | null>>([])
+  const [activeIndex, setActiveIndex] = useState(() => sundaySectionKeys.indexOf(value))
+
+  useEffect(() => {
+    const closeOnOutsidePointer = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', closeOnOutsidePointer)
+    return () => document.removeEventListener('pointerdown', closeOnOutsidePointer)
+  }, [])
+
+  useEffect(() => {
+    if (open) optionRefs.current[activeIndex]?.focus()
+  }, [open, activeIndex])
+
+  const selectOption = (key: SundaySectionKey) => {
+    onChange(key)
+    setOpen(false)
+    requestAnimationFrame(() => triggerRef.current?.focus())
+  }
+
+  const handleTriggerKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      setActiveIndex(event.key === 'ArrowUp' ? sundaySectionKeys.length - 1 : sundaySectionKeys.indexOf(value))
+      setOpen(true)
+    } else if (event.key === 'Escape') {
+      setOpen(false)
+    }
+  }
+
+  const handleOptionKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      const offset = event.key === 'ArrowDown' ? 1 : -1
+      const nextIndex = (index + offset + sundaySectionKeys.length) % sundaySectionKeys.length
+      setActiveIndex(nextIndex)
+      optionRefs.current[nextIndex]?.focus()
+    } else if (event.key === 'Escape') {
+      event.preventDefault()
+      setOpen(false)
+      triggerRef.current?.focus()
+    } else if (event.key === 'Home') {
+      event.preventDefault()
+      setActiveIndex(0)
+      optionRefs.current[0]?.focus()
+    } else if (event.key === 'End') {
+      event.preventDefault()
+      setActiveIndex(sundaySectionKeys.length - 1)
+      optionRefs.current[sundaySectionKeys.length - 1]?.focus()
+    }
+  }
+
+  return (
+    <div className="sunday-section-dropdown" ref={rootRef}>
+      <button
+        ref={triggerRef}
+        type="button"
+        className={`sunday-section-dropdown-trigger${open ? ' open' : ''}`}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((current) => !current)}
+        onKeyDown={handleTriggerKeyDown}
+      >
+        <span>{sundaySectionNames[value]}</span>
+        <ChevronDown size={15} aria-hidden="true" />
+      </button>
+      <div className={`sunday-section-dropdown-menu${open ? ' open' : ''}`} role="listbox" aria-label="Section to add songs to">
+        {sundaySectionKeys.map((key, index) => (
+          <button
+            ref={(element) => { optionRefs.current[index] = element }}
+            key={key}
+            type="button"
+            role="option"
+            aria-selected={key === value}
+            className={`sunday-section-dropdown-option${key === value ? ' selected' : ''}${index === activeIndex ? ' active' : ''}`}
+            onMouseEnter={() => setActiveIndex(index)}
+            onFocus={() => setActiveIndex(index)}
+            onClick={() => selectOption(key)}
+            onKeyDown={(event) => handleOptionKeyDown(event, index)}
+            tabIndex={open ? 0 : -1}
+          >
+            {sundaySectionNames[key]}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function AppDatePicker({ value, onChange, label, sundaysOnly = false, iconOnly = false }: { value: string; onChange: (value: string) => void; label: string; sundaysOnly?: boolean; iconOnly?: boolean }) {
+  const [open, setOpen] = useState(false)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const selectedDate = parseLocalIsoDate(value)
+  const [viewDate, setViewDate] = useState(() => selectedDate ?? new Date())
+
+  useEffect(() => {
+    const closeOnOutsidePointer = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', closeOnOutsidePointer)
+    return () => document.removeEventListener('pointerdown', closeOnOutsidePointer)
+  }, [])
+
+  useEffect(() => {
+    if (open) setViewDate(selectedDate ?? new Date())
+  }, [open, value])
+
+  const year = viewDate.getFullYear()
+  const month = viewDate.getMonth()
+  const monthLabel = new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric' }).format(viewDate)
+  const firstWeekday = new Date(year, month, 1).getDay()
+  const daysInMonth = new Date(year, month + 1, 0).getDate()
+  const cells = [
+    ...Array.from({ length: firstWeekday }, () => null),
+    ...Array.from({ length: daysInMonth }, (_, index) => index + 1),
+  ]
+
+  const moveMonth = (amount: number) => setViewDate((current) => new Date(current.getFullYear(), current.getMonth() + amount, 1))
+  const moveYear = (amount: number) => setViewDate((current) => new Date(current.getFullYear() + amount, current.getMonth(), 1))
+
+  const selectDay = (day: number) => {
+    const next = formatLocalIsoDate(new Date(year, month, day))
+    if (sundaysOnly && !isSundayIso(next)) return
+    onChange(next)
+    setOpen(false)
+    requestAnimationFrame(() => triggerRef.current?.focus())
+  }
+
+  const displayDate = selectedDate
+    ? new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', year: 'numeric' }).format(selectedDate)
+    : value
+
+  return (
+    <div className="app-date-picker" ref={rootRef}>
+      <button ref={triggerRef} type="button" className={`${iconOnly ? 'app-date-picker-icon-trigger' : 'app-date-picker-trigger'}${open ? ' open' : ''}`} aria-label={label} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen((current) => !current)}>
+        <CalendarDays size={iconOnly ? 18 : 15} aria-hidden="true" />
+        {!iconOnly && <span>{displayDate}</span>}
+        {!iconOnly && <ChevronDown size={15} aria-hidden="true" />}
+      </button>
+      <div className={`app-date-picker-calendar${open ? ' open' : ''}`} role="dialog" aria-label={label}>
+        <div className="app-date-picker-navigation">
+          <button type="button" onClick={() => moveYear(-1)} aria-label="Previous year">«</button>
+          <button type="button" onClick={() => moveMonth(-1)} aria-label="Previous month">‹</button>
+          <strong>{monthLabel}</strong>
+          <button type="button" onClick={() => moveMonth(1)} aria-label="Next month">›</button>
+          <button type="button" onClick={() => moveYear(1)} aria-label="Next year">»</button>
+        </div>
+        <div className="app-date-picker-weekdays" aria-hidden="true">
+          {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((day) => <span key={day}>{day}</span>)}
+        </div>
+        <div className="app-date-picker-days">
+          {cells.map((day, index) => {
+            if (!day) return <span className="app-date-picker-empty" key={`empty-${index}`} />
+            const iso = formatLocalIsoDate(new Date(year, month, day))
+            const isSelected = iso === value
+            const disabled = sundaysOnly && !isSundayIso(iso)
+            return (
+              <button key={iso} type="button" disabled={disabled} className={isSelected ? 'selected' : ''} aria-pressed={isSelected} onClick={() => selectDay(day)}>
+                {day}
+              </button>
+            )
+          })}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function SavedScheduleDropdown({ value, options, onChange, label, dateValue, onDateChange, sundaysOnly = false }: { value: string; options: Array<{ id: string; label: string }>; onChange: (value: string) => void; label: string; dateValue: string; onDateChange: (value: string) => void; sundaysOnly?: boolean }) {
+  const [open, setOpen] = useState(false)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const optionRefs = useRef<Array<HTMLButtonElement | null>>([])
+  const [activeIndex, setActiveIndex] = useState(() => Math.max(0, options.findIndex((option) => option.id === value)))
+  const selected = options.find((option) => option.id === value)
+
+  useEffect(() => {
+    const closeOnOutsidePointer = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', closeOnOutsidePointer)
+    return () => document.removeEventListener('pointerdown', closeOnOutsidePointer)
+  }, [])
+
+  useEffect(() => {
+    if (open) optionRefs.current[activeIndex]?.focus()
+  }, [open, activeIndex])
+
+  useEffect(() => {
+    setActiveIndex(Math.max(0, options.findIndex((option) => option.id === value)))
+  }, [value, options])
+
+  const selectOption = (id: string) => {
+    onChange(id)
+    setOpen(false)
+    requestAnimationFrame(() => triggerRef.current?.focus())
+  }
+
+  const handleTriggerKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      setActiveIndex(event.key === 'ArrowUp' ? options.length - 1 : Math.max(0, options.findIndex((option) => option.id === value)))
+      setOpen(true)
+    } else if (event.key === 'Escape') {
+      setOpen(false)
+    }
+  }
+
+  const handleOptionKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      const offset = event.key === 'ArrowDown' ? 1 : -1
+      const nextIndex = (index + offset + options.length) % options.length
+      setActiveIndex(nextIndex)
+      optionRefs.current[nextIndex]?.focus()
+    } else if (event.key === 'Escape') {
+      event.preventDefault()
+      setOpen(false)
+      triggerRef.current?.focus()
+    } else if (event.key === 'Home') {
+      event.preventDefault()
+      setActiveIndex(0)
+      optionRefs.current[0]?.focus()
+    } else if (event.key === 'End') {
+      event.preventDefault()
+      setActiveIndex(options.length - 1)
+      optionRefs.current[options.length - 1]?.focus()
+    }
+  }
+
+  return (
+    <div className="saved-schedule-dropdown" ref={rootRef}>
+      <div className="saved-schedule-dropdown-control">
+        <AppDatePicker value={dateValue} onChange={onDateChange} label={`Choose ${label.toLowerCase()}`} sundaysOnly={sundaysOnly} iconOnly />
+        <button ref={triggerRef} type="button" className={`saved-schedule-dropdown-trigger${open ? ' open' : ''}`} aria-label={label} aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((current) => !current)} onKeyDown={handleTriggerKeyDown}>
+          <span className="saved-schedule-dropdown-text">
+            <small>{label}</small>
+            <strong>{selected?.label ?? ''}</strong>
+          </span>
+          <ChevronDown className="saved-schedule-dropdown-chevron" size={16} aria-hidden="true" />
+        </button>
+      </div>
+      <div className={`saved-schedule-dropdown-menu${open ? ' open' : ''}`} role="listbox" aria-label={label}>
+        {options.map((option, index) => (
+          <button
+            ref={(element) => { optionRefs.current[index] = element }}
+            key={option.id}
+            type="button"
+            role="option"
+            aria-selected={option.id === value}
+            className={`saved-schedule-dropdown-option${option.id === value ? ' selected' : ''}${index === activeIndex ? ' active' : ''}`}
+            onMouseEnter={() => setActiveIndex(index)}
+            onFocus={() => setActiveIndex(index)}
+            onClick={() => selectOption(option.id)}
+            onKeyDown={(event) => handleOptionKeyDown(event, index)}
+            tabIndex={open ? 0 : -1}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 const sectionTypes = ['Verse', 'Chorus', 'Bridge', 'Pre-Chorus', 'Intro'] as const
 const isSectionType = (name: string) => sectionTypes.some((sectionType) => sectionType === name)
+
+function formatScheduleDate(value: string) {
+  const date = new Date(`${value}T00:00:00`)
+  if (Number.isNaN(date.getTime())) return value
+  return date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })
+}
 
 function ConfirmDialog({ open, title, message, confirmLabel = 'Delete', cancelLabel = 'Cancel', onConfirm, onCancel }: { open: boolean; title: string; message: string; confirmLabel?: string; cancelLabel?: string; onConfirm: () => Promise<void> | void; onCancel: () => void }) {
   const cancelButtonRef = useRef<HTMLButtonElement>(null)
@@ -188,12 +466,9 @@ export function HomePage({ songs, setlists, privateSessions, onCreateSong, isOwn
   const sunday = chooseDisplayedSunday(setlists) ?? null
   const formattedDate = sunday?.date ? formatSundayDateParts(sunday.date) : null
   const today = toIsoDate(new Date())
-  const upcomingEvent = privateSessions
+  const upcomingEvents = privateSessions
     .filter((session) => (isOwner || session.isPublic) && isIsoDate(session.date) && session.date >= today)
-    .sort((left, right) => left.date.localeCompare(right.date))[0]
-  const upcomingEventDate = upcomingEvent
-    ? new Date(`${upcomingEvent.date}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
-    : ''
+    .sort((left, right) => left.date.localeCompare(right.date) || left.name.localeCompare(right.name))
   const recentSongs = songs
     .slice()
     .sort((left, right) => (Date.parse(right.createdAt ?? '') || 0) - (Date.parse(left.createdAt ?? '') || 0))
@@ -201,46 +476,35 @@ export function HomePage({ songs, setlists, privateSessions, onCreateSong, isOwn
   return (
     <div className="page v5-home">
       <header className="v5-home-header">
-        <div>
-          <BrandLogo variant="full" size={32} />
-          <h1>
-            Your chord sheets,{' '}
-            <em>always ready.</em>
-          </h1>
-        </div>
+        <BrandLogo variant="full" size={32} />
       </header>
 
-      <section className="home-sunday">
-        <div>
-          <span className="eyebrow">This Sunday</span>
-          <h2>{formattedDate
-            ? <>{formattedDate.month} {formattedDate.day}<sup>{formattedDate.suffix}</sup></>
-            : sunday?.date || sunday?.name || 'No Sunday schedule is ready yet.'}</h2>
-        </div>
-        <Link className="primary-button" to="/sunday">
-          Open Sunday <ChevronRight size={15} />
-        </Link>
-      </section>
+      {sunday && (
+        <section className="home-sunday">
+          <div>
+            <span className="eyebrow">This Sunday</span>
+            <h2>{formattedDate
+              ? <>{formattedDate.month} {formattedDate.day}<sup>{formattedDate.suffix}</sup></>
+              : sunday.date || sunday.name}</h2>
+          </div>
+          <Link className="primary-button" to="/sunday">
+            Open Sunday <ChevronRight size={15} />
+          </Link>
+        </section>
+      )}
 
-      <section className="home-sunday home-event">
-        {upcomingEvent ? (
-          <>
-            <div>
-              <span className="eyebrow">Upcoming Event</span>
-              <h2>{upcomingEvent.name || 'Event'}</h2>
-              <p>{upcomingEventDate}</p>
-            </div>
-            <Link className="primary-button" to={`/private-session?session=${encodeURIComponent(upcomingEvent.id)}`}>
-              Open Event <ChevronRight size={15} />
-            </Link>
-          </>
-        ) : (
+      {upcomingEvents.map((upcomingEvent) => (
+        <section className="home-sunday home-event" key={upcomingEvent.id}>
           <div>
             <span className="eyebrow">Upcoming Event</span>
-            <h2>No upcoming event scheduled</h2>
+            <h2>{upcomingEvent.name || 'Event'}</h2>
+            <p>{new Date(`${upcomingEvent.date}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
           </div>
-        )}
-      </section>
+          <Link className="primary-button" to={`/private-session?session=${encodeURIComponent(upcomingEvent.id)}`}>
+            Open Event <ChevronRight size={15} />
+          </Link>
+        </section>
+      ))}
 
       <div className="home-actions">
         {isOwner && <button onClick={onCreateSong}>
@@ -291,11 +555,13 @@ function SongRow({ song }: { song: Song }) {
 
 export function SongLibrary({ songs, onCreate, onDuplicate, onDelete, isOwner }: { songs: Song[]; onCreate: () => void; onDuplicate: (song: Song) => void; onDelete: (song: Song) => void | Promise<void>; isOwner: boolean }) {
   const [query, setQuery] = useState('')
+  const [startingChordFilter, setStartingChordFilter] = useState('All')
   const [songToDelete, setSongToDelete] = useState<Song | null>(null)
+  const startingChords = Array.from(new Set(songs.map((song) => song.currentKey).filter(Boolean))).sort((left, right) => left.localeCompare(right, undefined, { numeric: true }))
 
   const filtered = sortSongsByTitle(songs.filter((song) => {
     const text = `${song.title} ${song.currentKey} ${song.sections.flatMap((section) => sectionChordLines(section)).join(' ')}`.toLowerCase()
-    return text.includes(query.toLowerCase())
+    return text.includes(query.toLowerCase()) && (startingChordFilter === 'All' || song.currentKey === startingChordFilter)
   }))
 
   return (
@@ -313,6 +579,13 @@ export function SongLibrary({ songs, onCreate, onDuplicate, onDelete, isOwner }:
           <Search size={16} />
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search title, chart key, or chord" />
         </div>
+        <label className="starting-chord-filter">
+          <span>Chart key</span>
+          <select value={startingChordFilter} onChange={(event) => setStartingChordFilter(event.target.value)} aria-label="Filter by chart key">
+            <option value="All">All chords</option>
+            {startingChords.map((chord) => <option key={chord} value={chord}>{chord}</option>)}
+          </select>
+        </label>
       </div>
 
       <div className="v5-song-grid">
@@ -1368,6 +1641,7 @@ export function PrivateSessionPage({ songs, sessions, isOwner, uniqueEventDates,
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
+  const [editing, setEditing] = useState(false)
   const [createOpen, setCreateOpen] = useState(false)
   const [createName, setCreateName] = useState('')
   const [createDate, setCreateDate] = useState(() => nextAvailableSessionDate(sessions))
@@ -1391,13 +1665,12 @@ export function PrivateSessionPage({ songs, sessions, isOwner, uniqueEventDates,
     ?? sortedSessions.find((item) => item.id === selectedEventId)
     ?? defaultSession
   const sessionForReorder = session
-  const eventReordering = useSongReordering(sessionForReorder?.songIds ?? [], isOwner, (songIds) => {
+  const eventReordering = useSongReordering(sessionForReorder?.songIds ?? [], isOwner && editing, (songIds) => {
     if (sessionForReorder) void onUpdate({ ...sessionForReorder, songIds })
   })
 
   const formatSessionDate = (value: string) => {
-    const date = new Date(`${value}T00:00:00`)
-    return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+    return formatScheduleDate(value)
   }
 
   const createSession = async () => {
@@ -1488,22 +1761,31 @@ export function PrivateSessionPage({ songs, sessions, isOwner, uniqueEventDates,
           <div className="eyebrow">Flexible schedule</div>
           <h1>Events</h1>
           <h2 className="private-session-event-name">{session.name || 'Event'}</h2>
-          <select className="private-session-selector" value={session.id} onChange={(event) => { const nextId = event.target.value; onSelectedEventIdChange(nextId); navigate(`/private-session?session=${encodeURIComponent(nextId)}`, { replace: true }) }} aria-label="Select event date">{sortedSessions.map((item) => <option key={item.id} value={item.id}>{formatSessionDate(item.date)}</option>)}</select>
-          {isOwner && <label className="private-session-name-field">Event Name<input type="text" value={sessionName} placeholder="Event" onChange={(event) => { setSessionName(event.target.value); sessionNameDirty.current = true; setSessionNameError('') }} /><button type="button" className="secondary-button" onClick={() => void saveSessionName()} disabled={isSavingSessionName}>{isSavingSessionName ? 'Saving...' : 'Save'}</button>{sessionNameError && <span className="form-error" role="alert">{sessionNameError}</span>}</label>}
-          {isOwner && <label className="private-session-date-field">Date<input className="private-session-date-input" type="date" value={session.date} onChange={(event) => { const nextDate = event.target.value; if (nextDate) void onUpdate({ ...session, date: nextDate }); }} aria-label="Event date" /></label>}
+          {!editing && <SavedScheduleDropdown value={session.id} options={sortedSessions.map((item) => ({ id: item.id, label: formatSessionDate(item.date) }))} onChange={(nextId) => { onSelectedEventIdChange(nextId); navigate(`/private-session?session=${encodeURIComponent(nextId)}`, { replace: true }) }} label="Event date" dateValue={session.date} onDateChange={(nextDate) => { if (nextDate) void onUpdate({ ...session, date: nextDate }) }} />}
         </div>
         <div className="private-session-actions">
-          {sessionVisibilityToggle}
           <Link className="secondary-button" to={`/event-flow?session=${encodeURIComponent(session.id)}`}>Event Flow</Link>
-          {isOwner && <button className="primary-button" onClick={() => setCreateOpen((current) => !current)}>New Event</button>}
-          {isOwner && session && <button className="secondary-button" onClick={() => setDeleteDialogOpen(true)} aria-label="Delete event">Delete</button>}
+          {isOwner && <button className={editing ? 'secondary-button' : 'primary-button'} type="button" onClick={() => setEditing((current) => !current)}>{editing ? 'Done editing' : 'Edit'}</button>}
+          {isOwner && editing && <button className="primary-button" onClick={() => { setEditing(false); setCreateOpen(true) }}>New Event</button>}
+          {isOwner && editing && session && <button className="secondary-button" onClick={() => setDeleteDialogOpen(true)} aria-label="Delete event">Delete</button>}
         </div>
       </header>
 
       {sessionVisibilityError && <p className="form-error" role="alert">{sessionVisibilityError}</p>}
-      {isOwner && createOpen && <div className="private-session-create-form"><label>Event Name<input value={createName} onChange={(event) => setCreateName(event.target.value)} placeholder="Event" /></label><label>Date<input type="date" value={createDate} onChange={(event) => { setCreateDate(event.target.value); setCreateError('') }} /></label>{createVisibilityToggle}<button className="primary-button" onClick={() => void createSession()} disabled={!createDate}>Create Event</button>{createError && <p className="form-error" role="alert">{createError}</p>}</div>}
+      {isOwner && editing && (
+        <section className="private-session-edit-panel" aria-label="Edit event details">
+          <div className="private-session-edit-fields">
+            <label className="private-session-name-field">Event Name<input type="text" value={sessionName} placeholder="Event" onChange={(event) => { setSessionName(event.target.value); sessionNameDirty.current = true; setSessionNameError('') }} /></label>
+            <label className="private-session-date-field">Date<AppDatePicker value={session.date} label="Event date" onChange={(nextDate) => { if (nextDate) void onUpdate({ ...session, date: nextDate }) }} /></label>
+            <button type="button" className="secondary-button private-session-name-save" onClick={() => void saveSessionName()} disabled={isSavingSessionName}>{isSavingSessionName ? 'Saving...' : 'Save name'}</button>
+          </div>
+          {sessionVisibilityToggle}
+          {sessionNameError && <span className="form-error" role="alert">{sessionNameError}</span>}
+        </section>
+      )}
+      {isOwner && createOpen && !editing && <div className="private-session-create-form"><label>Event Name<input value={createName} onChange={(event) => setCreateName(event.target.value)} placeholder="Event" /></label><label>Date<input type="date" value={createDate} onChange={(event) => { setCreateDate(event.target.value); setCreateError('') }} /></label>{createVisibilityToggle}<button className="primary-button" onClick={() => void createSession()} disabled={!createDate}>Create Event</button>{createError && <p className="form-error" role="alert">{createError}</p>}</div>}
 
-      <div className="private-session-layout">
+      <div className={`private-session-layout${isOwner && editing ? ' editing' : ''}`}>
         <main className="private-session-songs">
           {session.songIds.length > 0 ? <>
             <div className="section-heading"><div><span className="eyebrow">Planned songs</span></div></div>
@@ -1515,7 +1797,7 @@ export function PrivateSessionPage({ songs, sessions, isOwner, uniqueEventDates,
                 <div className={`private-session-song ${eventReordering.getItemClassName(index)}`} data-reorder-song-index={index} key={song.id}>
                   <span className="song-order">{index + 1}</span>
                   <Link to={`/songs/${song.id}?context=private-session&session=${encodeURIComponent(session.id)}`} state={{ scheduledSongReturn: true }} className="song-summary"><strong>{song.title}</strong></Link>
-                  {isOwner && <div className="private-session-controls">
+                  {isOwner && editing && <div className="private-session-controls">
                     <button className="icon-button song-reorder-handle" type="button" {...eventReordering.getHandleProps(index, song.id, song.title)}><GripVertical size={17} /></button>
                     <button className="icon-button" onClick={() => void onUpdate({ ...session, songIds: session.songIds.filter((item) => item !== song.id) })} aria-label="Remove from event"><Trash2 size={15} /></button>
                   </div>}
@@ -1526,7 +1808,7 @@ export function PrivateSessionPage({ songs, sessions, isOwner, uniqueEventDates,
           </> : <div className="empty private-session-empty"><h2>No songs are assigned to this event yet.</h2>{isOwner && <p>Add songs from the available songs list.</p>}</div>}
         </main>
 
-        {isOwner && <aside className="add-sunday-panel">
+        {isOwner && editing && <aside className="add-sunday-panel">
           <div className="section-heading"><div><span className="eyebrow">Add songs</span><h2>Available songs</h2></div></div>
           <div className="search compact-search"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search songs" /></div>
           <div className="available-list">{available.length ? available.map((song) => <button key={song.id} className="available-song" onClick={() => void onUpdate({ ...session, songIds: [...session.songIds, song.id] })}><strong>{song.title}</strong></button>) : <p className="muted-text">No songs match.</p>}</div>
@@ -1537,27 +1819,21 @@ export function PrivateSessionPage({ songs, sessions, isOwner, uniqueEventDates,
   )
 }
 
-function SundaySectionEditor({ sectionKey, sunday, songs, isOwner, onUpdate }: { sectionKey: SundaySectionKey; sunday: Setlist; songs: Song[]; isOwner: boolean; onUpdate: (setlist: Setlist) => void }) {
+function SundaySectionEditor({ sectionKey, sunday, songs, isOwner, editing, onUpdate }: { sectionKey: SundaySectionKey; sunday: Setlist; songs: Song[]; isOwner: boolean; editing: boolean; onUpdate: (setlist: Setlist) => void }) {
   const sections = normalizeSundaySections(sunday)
   const section = sections[sectionKey]
-  const reordering = useSongReordering(section.songIds, isOwner, (songIds) => {
+  const reordering = useSongReordering(section.songIds, isOwner && editing, (songIds) => {
     const nextSections = { ...sections, [sectionKey]: { ...section, songIds } }
     onUpdate({ ...sunday, sundaySections: nextSections, songIds: combinedSundaySongIds(nextSections) })
   })
 
-  const toggleSection = () => {
-    const nextSections = { ...sections, [sectionKey]: { ...section, enabled: !section.enabled } }
-    onUpdate({ ...sunday, sundaySections: nextSections, songIds: combinedSundaySongIds(nextSections) })
-  }
-
-  if (!isOwner && !section.enabled) return null
+  if (section.songIds.length === 0 && (!isOwner || !editing)) return null
   return (
-    <section className={`sunday-section ${isOwner ? 'sunday-section-editing' : ''}`}>
+    <section className={`sunday-section ${isOwner && editing ? 'sunday-section-editing' : ''}`}>
       <div className="sunday-section-heading">
         <h2>{sundaySectionNames[sectionKey]}</h2>
-        {isOwner && <label className="sunday-section-toggle"><input type="checkbox" checked={section.enabled} onChange={toggleSection} />Enabled</label>}
       </div>
-      {section.enabled && <div className="sunday-section-list" onClickCapture={reordering.onClickCapture}>
+      <div className="sunday-section-list" onClickCapture={reordering.onClickCapture}>
         {section.songIds.map((songId, index) => {
           const song = songs.find((item) => item.id === songId)
           if (!song) return null
@@ -1565,7 +1841,7 @@ function SundaySectionEditor({ sectionKey, sunday, songs, isOwner, onUpdate }: {
             <div className={`sunday-song ${reordering.getItemClassName(index)}`} data-reorder-song-index={index} key={`${sectionKey}-${song.id}`}>
               <span className="song-order">{index + 1}</span>
               <Link to={`/songs/${song.id}?context=sunday&sunday=${encodeURIComponent(sunday.id)}`} state={{ scheduledSongReturn: true }} className="song-summary"><strong>{song.title}</strong></Link>
-              {isOwner && <div className="sunday-controls">
+              {isOwner && editing && <div className="sunday-controls">
                 <button className="icon-button song-reorder-handle" type="button" {...reordering.getHandleProps(index, song.id, song.title)}><GripVertical size={17} /></button>
                 <button className="icon-button" onClick={() => {
                   const nextSections = { ...sections, [sectionKey]: { ...section, songIds: section.songIds.filter((id) => id !== song.id) } }
@@ -1576,7 +1852,7 @@ function SundaySectionEditor({ sectionKey, sunday, songs, isOwner, onUpdate }: {
           )
         })}
         {section.songIds.length === 0 && <p className="muted-text sunday-section-empty">No songs assigned.</p>}
-      </div>}
+      </div>
     </section>
   )
 }
@@ -1587,6 +1863,7 @@ export function SundayPageV5({ songs, setlists, settings, onCreate, onUpdate, on
   const [query, setQuery] = useState('')
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [addSectionKey, setAddSectionKey] = useState<SundaySectionKey>('worship')
+  const [editing, setEditing] = useState(false)
   const sundaySetlists = setlists.filter((item) => isSundayIso(item.date))
   const defaultSunday = chooseDisplayedSunday(sundaySetlists) ?? sundaySetlists[0]
   const sunday = sundaySetlists.find((item) => item.id === selectedSundayId) ?? defaultSunday
@@ -1624,30 +1901,32 @@ export function SundayPageV5({ songs, setlists, settings, onCreate, onUpdate, on
         <div>
           <div className="eyebrow">This week's worship service</div>
           <h1>Sunday Service</h1>
-          <select className="sunday-selector" value={sunday.id} onChange={(event) => setSelectedSundayId(event.target.value)} aria-label="Select Sunday schedule">
-            {sundaySetlists.map((item) => <option key={item.id} value={item.id}>{formatSundayTitle(item.date)}</option>)}
-          </select>
-          {isOwner && <input className="sunday-date-input" type="date" value={sunday.date} onChange={(event) => {
-            const nextDate = toIsoDate(event.target.value)
-            if (nextDate && isSundayIso(nextDate)) void onUpdate({ ...sunday, date: nextDate })
-          }} aria-label="Sunday date" />}
+          {!editing && <SavedScheduleDropdown value={sunday.id} options={sundaySetlists.map((item) => ({ id: item.id, label: formatScheduleDate(item.date) }))} onChange={setSelectedSundayId} label="Sunday schedule" dateValue={sunday.date} onDateChange={(nextDate) => {
+            const validDate = toIsoDate(nextDate)
+            if (validDate && isSundayIso(validDate)) void onUpdate({ ...sunday, date: validDate })
+          }} sundaysOnly />}
+          {isOwner && editing && <div className="sunday-edit-date"><AppDatePicker value={sunday.date} label="Sunday date" sundaysOnly onChange={(nextDate) => {
+            const validDate = toIsoDate(nextDate)
+            if (validDate && isSundayIso(validDate)) void onUpdate({ ...sunday, date: validDate })
+          }} /></div>}
         </div>
         <div className="sunday-header-actions">
-          <Link className="secondary-button" to={`/worship-flow?sunday=${encodeURIComponent(sunday.id)}`}>Worship Flow</Link>
-          {isOwner && <button className="secondary-button" onClick={onCreate}><CalendarDays size={16} />New Sunday</button>}
-          {isOwner && previous && <button className="secondary-button" onClick={() => onDuplicate(previous)}>Duplicate previous</button>}
-          {isOwner && <button className="secondary-button" onClick={() => setDeleteDialogOpen(true)} aria-label="Delete Sunday">Delete Sunday</button>}
+          {!editing && <Link className="secondary-button" to={`/worship-flow?sunday=${encodeURIComponent(sunday.id)}`}>Worship Flow</Link>}
+          {isOwner && !editing && <button className="secondary-button" onClick={onCreate}><CalendarDays size={16} />New Sunday</button>}
+          {isOwner && !editing && previous && <button className="secondary-button" onClick={() => onDuplicate(previous)}>Duplicate previous</button>}
+          {isOwner && !editing && <button className="secondary-button" onClick={() => setDeleteDialogOpen(true)} aria-label="Delete Sunday">Delete Sunday</button>}
+          {isOwner && <button className={editing ? 'primary-button' : 'primary-button'} type="button" onClick={() => setEditing((current) => !current)}>{editing ? 'Done editing' : 'Edit'}</button>}
         </div>
       </header>
 
-      <div className="sunday-layout">
+      <div className={`sunday-layout${isOwner && editing ? ' editing' : ''}`}>
         <main className="sunday-songs">
           <div className="sunday-list">
-            {sundaySectionKeys.map((sectionKey) => <SundaySectionEditor key={sectionKey} sectionKey={sectionKey} sunday={sunday} songs={songs} isOwner={isOwner} onUpdate={onUpdate} />)}
+            {sundaySectionKeys.map((sectionKey) => <SundaySectionEditor key={sectionKey} sectionKey={sectionKey} sunday={sunday} songs={songs} isOwner={isOwner} editing={editing} onUpdate={onUpdate} />)}
           </div>
         </main>
 
-        {isOwner && <aside className="add-sunday-panel">
+        {isOwner && editing && <aside className="add-sunday-panel">
           <div className="section-heading">
             <div>
               <span className="eyebrow">Add to Sunday</span>
@@ -1659,9 +1938,7 @@ export function SundayPageV5({ songs, setlists, settings, onCreate, onUpdate, on
             <Search size={16} />
             <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search songs" />
           </div>
-          <select className="sunday-section-add-select" value={addSectionKey} onChange={(event) => setAddSectionKey(event.target.value as SundaySectionKey)} aria-label="Section to add songs to">
-            {sundaySectionKeys.map((key) => <option key={key} value={key}>{sundaySectionNames[key]}</option>)}
-          </select>
+          <SundaySectionDropdown value={addSectionKey} onChange={setAddSectionKey} />
 
           <div className="available-list">
             {available.length ? available.map((song) => (
