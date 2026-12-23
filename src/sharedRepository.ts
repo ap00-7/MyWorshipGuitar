@@ -287,16 +287,15 @@ export async function loadSharedSnapshot(): Promise<SharedSnapshot> {
     const sectionKeys = ['worship', 'message', 'communion', 'contribution', 'closing'] as const
     const storedSections = sunday.service_sections
     const sundaySections = Object.fromEntries(sectionKeys.map((key) => {
-      const enabled = storedSections?.[key]?.enabled ?? (key === 'worship')
       const songIds = storedSections?.[key]?.songIds ?? (key === 'worship' ? assigned.filter((item) => !item.section_key || item.section_key === 'worship').map((item) => item.song_id) : [])
-      return [key, { enabled, songIds }]
+      return [key, { enabled: songIds.length > 0, songIds }]
     })) as SundaySections
     return {
       id: sunday.id,
       name: sunday.name,
       date: sunday.service_date,
       description: sunday.description,
-      songIds: sectionKeys.flatMap((key) => sundaySections[key].enabled ? sundaySections[key].songIds : []),
+      songIds: sectionKeys.flatMap((key) => sundaySections[key].songIds),
       sundaySections,
       startingChordOverrides: Object.fromEntries(assigned.filter((item) => item.starting_chord_override).map((item) => [item.song_id, item.starting_chord_override as string])),
       capoOverrides: Object.fromEntries(assigned.filter((item) => item.capo_override != null).map((item) => [item.song_id, item.capo_override as number])),

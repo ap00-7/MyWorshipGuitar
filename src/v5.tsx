@@ -34,7 +34,7 @@ function normalizeSundaySections(setlist: Setlist): SundaySections {
 }
 
 function combinedSundaySongIds(sections: SundaySections) {
-  return sundaySectionKeys.flatMap((key) => sections[key].enabled ? sections[key].songIds : [])
+  return sundaySectionKeys.flatMap((key) => sections[key].songIds)
 }
 
 function SundaySectionDropdown({ value, onChange }: { value: SundaySectionKey; onChange: (value: SundaySectionKey) => void }) {
@@ -1825,19 +1825,13 @@ function SundaySectionEditor({ sectionKey, sunday, songs, isOwner, editing, onUp
     onUpdate({ ...sunday, sundaySections: nextSections, songIds: combinedSundaySongIds(nextSections) })
   })
 
-  const toggleSection = () => {
-    const nextSections = { ...sections, [sectionKey]: { ...section, enabled: !section.enabled } }
-    onUpdate({ ...sunday, sundaySections: nextSections, songIds: combinedSundaySongIds(nextSections) })
-  }
-
-  if (!isOwner && !section.enabled) return null
+  if (!isOwner && section.songIds.length === 0) return null
   return (
     <section className={`sunday-section ${isOwner && editing ? 'sunday-section-editing' : ''}`}>
       <div className="sunday-section-heading">
         <h2>{sundaySectionNames[sectionKey]}</h2>
-        {isOwner && editing && <label className="sunday-section-toggle"><input type="checkbox" checked={section.enabled} onChange={toggleSection} />Enabled</label>}
       </div>
-      {section.enabled && <div className="sunday-section-list" onClickCapture={reordering.onClickCapture}>
+      <div className="sunday-section-list" onClickCapture={reordering.onClickCapture}>
         {section.songIds.map((songId, index) => {
           const song = songs.find((item) => item.id === songId)
           if (!song) return null
@@ -1856,7 +1850,7 @@ function SundaySectionEditor({ sectionKey, sunday, songs, isOwner, editing, onUp
           )
         })}
         {section.songIds.length === 0 && <p className="muted-text sunday-section-empty">No songs assigned.</p>}
-      </div>}
+      </div>
     </section>
   )
 }
@@ -1912,11 +1906,11 @@ export function SundayPageV5({ songs, setlists, settings, onCreate, onUpdate, on
           }} /></div>}
         </div>
         <div className="sunday-header-actions">
-          <Link className="secondary-button" to={`/worship-flow?sunday=${encodeURIComponent(sunday.id)}`}>Worship Flow</Link>
-          {isOwner && <button className="secondary-button" onClick={onCreate}><CalendarDays size={16} />New Sunday</button>}
-          {isOwner && previous && <button className="secondary-button" onClick={() => onDuplicate(previous)}>Duplicate previous</button>}
-          {isOwner && <button className="secondary-button" onClick={() => setDeleteDialogOpen(true)} aria-label="Delete Sunday">Delete Sunday</button>}
-          {isOwner && <button className={editing ? 'secondary-button' : 'primary-button'} type="button" onClick={() => setEditing((current) => !current)}>{editing ? 'Done editing' : 'Edit'}</button>}
+          {!editing && <Link className="secondary-button" to={`/worship-flow?sunday=${encodeURIComponent(sunday.id)}`}>Worship Flow</Link>}
+          {isOwner && !editing && <button className="secondary-button" onClick={onCreate}><CalendarDays size={16} />New Sunday</button>}
+          {isOwner && !editing && previous && <button className="secondary-button" onClick={() => onDuplicate(previous)}>Duplicate previous</button>}
+          {isOwner && !editing && <button className="secondary-button" onClick={() => setDeleteDialogOpen(true)} aria-label="Delete Sunday">Delete Sunday</button>}
+          {isOwner && <button className={editing ? 'primary-button' : 'primary-button'} type="button" onClick={() => setEditing((current) => !current)}>{editing ? 'Done editing' : 'Edit'}</button>}
         </div>
       </header>
 
