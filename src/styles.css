@@ -1983,6 +1983,38 @@ nav {
   margin-top: 12px;
 }
 
+.saved-schedule-dropdown-control {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  gap: 8px;
+  align-items: stretch;
+}
+
+.app-date-picker:has(.app-date-picker-icon-trigger) {
+  width: 58px;
+}
+
+.app-date-picker-icon-trigger {
+  display: grid;
+  width: 58px;
+  min-height: 58px;
+  place-items: center;
+  border: 1px solid var(--gold-line);
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--gold-wash), var(--paper) 72%);
+  color: var(--gold);
+  cursor: pointer;
+  box-shadow: inset 3px 0 0 var(--gold);
+}
+
+.app-date-picker-icon-trigger:hover,
+.app-date-picker-icon-trigger.open,
+.app-date-picker-icon-trigger:focus-visible {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px var(--gold-wash), inset 3px 0 0 var(--gold);
+  outline: none;
+}
+
 .saved-schedule-dropdown-trigger {
   display: flex;
   align-items: center;

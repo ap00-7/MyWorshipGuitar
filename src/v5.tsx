@@ -131,7 +131,7 @@ function SundaySectionDropdown({ value, onChange }: { value: SundaySectionKey; o
   )
 }
 
-function AppDatePicker({ value, onChange, label, sundaysOnly = false }: { value: string; onChange: (value: string) => void; label: string; sundaysOnly?: boolean }) {
+function AppDatePicker({ value, onChange, label, sundaysOnly = false, iconOnly = false }: { value: string; onChange: (value: string) => void; label: string; sundaysOnly?: boolean; iconOnly?: boolean }) {
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -177,10 +177,10 @@ function AppDatePicker({ value, onChange, label, sundaysOnly = false }: { value:
 
   return (
     <div className="app-date-picker" ref={rootRef}>
-      <button ref={triggerRef} type="button" className={`app-date-picker-trigger${open ? ' open' : ''}`} aria-label={label} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen((current) => !current)}>
-        <CalendarDays size={15} aria-hidden="true" />
-        <span>{displayDate}</span>
-        <ChevronDown size={15} aria-hidden="true" />
+      <button ref={triggerRef} type="button" className={`${iconOnly ? 'app-date-picker-icon-trigger' : 'app-date-picker-trigger'}${open ? ' open' : ''}`} aria-label={label} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen((current) => !current)}>
+        <CalendarDays size={iconOnly ? 18 : 15} aria-hidden="true" />
+        {!iconOnly && <span>{displayDate}</span>}
+        {!iconOnly && <ChevronDown size={15} aria-hidden="true" />}
       </button>
       <div className={`app-date-picker-calendar${open ? ' open' : ''}`} role="dialog" aria-label={label}>
         <div className="app-date-picker-navigation">
@@ -211,7 +211,7 @@ function AppDatePicker({ value, onChange, label, sundaysOnly = false }: { value:
   )
 }
 
-function SavedScheduleDropdown({ value, options, onChange, label }: { value: string; options: Array<{ id: string; label: string }>; onChange: (value: string) => void; label: string }) {
+function SavedScheduleDropdown({ value, options, onChange, label, dateValue, onDateChange, sundaysOnly = false }: { value: string; options: Array<{ id: string; label: string }>; onChange: (value: string) => void; label: string; dateValue: string; onDateChange: (value: string) => void; sundaysOnly?: boolean }) {
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -275,14 +275,16 @@ function SavedScheduleDropdown({ value, options, onChange, label }: { value: str
 
   return (
     <div className="saved-schedule-dropdown" ref={rootRef}>
-      <button ref={triggerRef} type="button" className={`saved-schedule-dropdown-trigger${open ? ' open' : ''}`} aria-label={label} aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((current) => !current)} onKeyDown={handleTriggerKeyDown}>
-        <CalendarDays className="saved-schedule-dropdown-calendar" size={18} aria-hidden="true" />
-        <span className="saved-schedule-dropdown-text">
-          <small>{label}</small>
-          <strong>{selected?.label ?? ''}</strong>
-        </span>
-        <ChevronDown className="saved-schedule-dropdown-chevron" size={16} aria-hidden="true" />
-      </button>
+      <div className="saved-schedule-dropdown-control">
+        <AppDatePicker value={dateValue} onChange={onDateChange} label={`Choose ${label.toLowerCase()}`} sundaysOnly={sundaysOnly} iconOnly />
+        <button ref={triggerRef} type="button" className={`saved-schedule-dropdown-trigger${open ? ' open' : ''}`} aria-label={label} aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((current) => !current)} onKeyDown={handleTriggerKeyDown}>
+          <span className="saved-schedule-dropdown-text">
+            <small>{label}</small>
+            <strong>{selected?.label ?? ''}</strong>
+          </span>
+          <ChevronDown className="saved-schedule-dropdown-chevron" size={16} aria-hidden="true" />
+        </button>
+      </div>
       <div className={`saved-schedule-dropdown-menu${open ? ' open' : ''}`} role="listbox" aria-label={label}>
         {options.map((option, index) => (
           <button
@@ -1759,7 +1761,7 @@ export function PrivateSessionPage({ songs, sessions, isOwner, uniqueEventDates,
           <div className="eyebrow">Flexible schedule</div>
           <h1>Events</h1>
           <h2 className="private-session-event-name">{session.name || 'Event'}</h2>
-          {!editing && <SavedScheduleDropdown value={session.id} options={sortedSessions.map((item) => ({ id: item.id, label: formatSessionDate(item.date) }))} onChange={(nextId) => { onSelectedEventIdChange(nextId); navigate(`/private-session?session=${encodeURIComponent(nextId)}`, { replace: true }) }} label="Event date" />}
+          {!editing && <SavedScheduleDropdown value={session.id} options={sortedSessions.map((item) => ({ id: item.id, label: formatSessionDate(item.date) }))} onChange={(nextId) => { onSelectedEventIdChange(nextId); navigate(`/private-session?session=${encodeURIComponent(nextId)}`, { replace: true }) }} label="Event date" dateValue={session.date} onDateChange={(nextDate) => { if (nextDate) void onUpdate({ ...session, date: nextDate }) }} />}
         </div>
         <div className="private-session-actions">
           <Link className="secondary-button" to={`/event-flow?session=${encodeURIComponent(session.id)}`}>Event Flow</Link>
@@ -1825,7 +1827,7 @@ function SundaySectionEditor({ sectionKey, sunday, songs, isOwner, editing, onUp
     onUpdate({ ...sunday, sundaySections: nextSections, songIds: combinedSundaySongIds(nextSections) })
   })
 
-  if (!isOwner && section.songIds.length === 0) return null
+  if (section.songIds.length === 0 && (!isOwner || !editing)) return null
   return (
     <section className={`sunday-section ${isOwner && editing ? 'sunday-section-editing' : ''}`}>
       <div className="sunday-section-heading">
@@ -1899,7 +1901,10 @@ export function SundayPageV5({ songs, setlists, settings, onCreate, onUpdate, on
         <div>
           <div className="eyebrow">This week's worship service</div>
           <h1>Sunday Service</h1>
-          {!editing && <SavedScheduleDropdown value={sunday.id} options={sundaySetlists.map((item) => ({ id: item.id, label: formatScheduleDate(item.date) }))} onChange={setSelectedSundayId} label="Sunday schedule" />}
+          {!editing && <SavedScheduleDropdown value={sunday.id} options={sundaySetlists.map((item) => ({ id: item.id, label: formatScheduleDate(item.date) }))} onChange={setSelectedSundayId} label="Sunday schedule" dateValue={sunday.date} onDateChange={(nextDate) => {
+            const validDate = toIsoDate(nextDate)
+            if (validDate && isSundayIso(validDate)) void onUpdate({ ...sunday, date: validDate })
+          }} sundaysOnly />}
           {isOwner && editing && <div className="sunday-edit-date"><AppDatePicker value={sunday.date} label="Sunday date" sundaysOnly onChange={(nextDate) => {
             const validDate = toIsoDate(nextDate)
             if (validDate && isSundayIso(validDate)) void onUpdate({ ...sunday, date: validDate })
