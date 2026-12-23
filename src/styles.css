@@ -2130,9 +2130,50 @@ nav {
 }
 
 .private-session-name-field {
+  max-width: 540px;
+}
+
+.private-session-edit-panel {
+  display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
-  max-width: 540px;
+  gap: 16px;
+  margin-top: 18px;
+  padding: 16px;
+  border: 1px solid var(--gold-line);
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--gold-wash), var(--paper) 72%);
+  box-shadow: inset 3px 0 0 var(--gold);
+}
+
+.private-session-edit-fields {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) 240px auto;
+  align-items: end;
+  gap: 12px;
+  min-width: 0;
+}
+
+.private-session-edit-fields .private-session-name-field,
+.private-session-edit-fields .private-session-date-field {
+  max-width: none;
+  margin-top: 0;
+}
+
+.private-session-name-save {
+  min-height: 58px;
+  white-space: nowrap;
+}
+
+.private-session-edit-panel > .private-session-public-toggle {
+  margin: 0 0 8px;
+  white-space: nowrap;
+}
+
+.sunday-edit-date {
+  width: 320px;
+  max-width: 100%;
+  margin-top: 12px;
 }
 
 .private-session-name-field input,
@@ -2601,6 +2642,19 @@ nav {
   .app-date-picker-trigger {
     min-height: 48px;
     font-size: 15px;
+  }
+
+  .private-session-edit-panel {
+    grid-template-columns: 1fr;
+  }
+
+  .private-session-edit-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .private-session-name-save,
+  .sunday-edit-date {
+    width: 100%;
   }
 
   .private-session-name-field {

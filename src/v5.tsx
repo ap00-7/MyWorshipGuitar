@@ -1759,21 +1759,29 @@ export function PrivateSessionPage({ songs, sessions, isOwner, uniqueEventDates,
           <div className="eyebrow">Flexible schedule</div>
           <h1>Events</h1>
           <h2 className="private-session-event-name">{session.name || 'Event'}</h2>
-          <SavedScheduleDropdown value={session.id} options={sortedSessions.map((item) => ({ id: item.id, label: formatSessionDate(item.date) }))} onChange={(nextId) => { onSelectedEventIdChange(nextId); navigate(`/private-session?session=${encodeURIComponent(nextId)}`, { replace: true }) }} label="Event date" />
-          {isOwner && editing && <label className="private-session-name-field">Event Name<input type="text" value={sessionName} placeholder="Event" onChange={(event) => { setSessionName(event.target.value); sessionNameDirty.current = true; setSessionNameError('') }} /><button type="button" className="secondary-button" onClick={() => void saveSessionName()} disabled={isSavingSessionName}>{isSavingSessionName ? 'Saving...' : 'Save'}</button>{sessionNameError && <span className="form-error" role="alert">{sessionNameError}</span>}</label>}
-          {isOwner && editing && <label className="private-session-date-field">Date<AppDatePicker value={session.date} label="Event date" onChange={(nextDate) => { if (nextDate) void onUpdate({ ...session, date: nextDate }) }} /></label>}
+          {!editing && <SavedScheduleDropdown value={session.id} options={sortedSessions.map((item) => ({ id: item.id, label: formatSessionDate(item.date) }))} onChange={(nextId) => { onSelectedEventIdChange(nextId); navigate(`/private-session?session=${encodeURIComponent(nextId)}`, { replace: true }) }} label="Event date" />}
         </div>
         <div className="private-session-actions">
-          {editing && sessionVisibilityToggle}
           <Link className="secondary-button" to={`/event-flow?session=${encodeURIComponent(session.id)}`}>Event Flow</Link>
           {isOwner && <button className={editing ? 'secondary-button' : 'primary-button'} type="button" onClick={() => setEditing((current) => !current)}>{editing ? 'Done editing' : 'Edit'}</button>}
-          {isOwner && editing && <button className="primary-button" onClick={() => setCreateOpen((current) => !current)}>New Event</button>}
+          {isOwner && editing && <button className="primary-button" onClick={() => { setEditing(false); setCreateOpen(true) }}>New Event</button>}
           {isOwner && editing && session && <button className="secondary-button" onClick={() => setDeleteDialogOpen(true)} aria-label="Delete event">Delete</button>}
         </div>
       </header>
 
       {sessionVisibilityError && <p className="form-error" role="alert">{sessionVisibilityError}</p>}
-      {isOwner && createOpen && <div className="private-session-create-form"><label>Event Name<input value={createName} onChange={(event) => setCreateName(event.target.value)} placeholder="Event" /></label><label>Date<input type="date" value={createDate} onChange={(event) => { setCreateDate(event.target.value); setCreateError('') }} /></label>{createVisibilityToggle}<button className="primary-button" onClick={() => void createSession()} disabled={!createDate}>Create Event</button>{createError && <p className="form-error" role="alert">{createError}</p>}</div>}
+      {isOwner && editing && (
+        <section className="private-session-edit-panel" aria-label="Edit event details">
+          <div className="private-session-edit-fields">
+            <label className="private-session-name-field">Event Name<input type="text" value={sessionName} placeholder="Event" onChange={(event) => { setSessionName(event.target.value); sessionNameDirty.current = true; setSessionNameError('') }} /></label>
+            <label className="private-session-date-field">Date<AppDatePicker value={session.date} label="Event date" onChange={(nextDate) => { if (nextDate) void onUpdate({ ...session, date: nextDate }) }} /></label>
+            <button type="button" className="secondary-button private-session-name-save" onClick={() => void saveSessionName()} disabled={isSavingSessionName}>{isSavingSessionName ? 'Saving...' : 'Save name'}</button>
+          </div>
+          {sessionVisibilityToggle}
+          {sessionNameError && <span className="form-error" role="alert">{sessionNameError}</span>}
+        </section>
+      )}
+      {isOwner && createOpen && !editing && <div className="private-session-create-form"><label>Event Name<input value={createName} onChange={(event) => setCreateName(event.target.value)} placeholder="Event" /></label><label>Date<input type="date" value={createDate} onChange={(event) => { setCreateDate(event.target.value); setCreateError('') }} /></label>{createVisibilityToggle}<button className="primary-button" onClick={() => void createSession()} disabled={!createDate}>Create Event</button>{createError && <p className="form-error" role="alert">{createError}</p>}</div>}
 
       <div className={`private-session-layout${isOwner && editing ? ' editing' : ''}`}>
         <main className="private-session-songs">
@@ -1897,11 +1905,11 @@ export function SundayPageV5({ songs, setlists, settings, onCreate, onUpdate, on
         <div>
           <div className="eyebrow">This week's worship service</div>
           <h1>Sunday Service</h1>
-          <SavedScheduleDropdown value={sunday.id} options={sundaySetlists.map((item) => ({ id: item.id, label: formatScheduleDate(item.date) }))} onChange={setSelectedSundayId} label="Sunday schedule" />
-          {isOwner && editing && <AppDatePicker value={sunday.date} label="Sunday date" sundaysOnly onChange={(nextDate) => {
+          {!editing && <SavedScheduleDropdown value={sunday.id} options={sundaySetlists.map((item) => ({ id: item.id, label: formatScheduleDate(item.date) }))} onChange={setSelectedSundayId} label="Sunday schedule" />}
+          {isOwner && editing && <div className="sunday-edit-date"><AppDatePicker value={sunday.date} label="Sunday date" sundaysOnly onChange={(nextDate) => {
             const validDate = toIsoDate(nextDate)
             if (validDate && isSundayIso(validDate)) void onUpdate({ ...sunday, date: validDate })
-          }} />}
+          }} /></div>}
         </div>
         <div className="sunday-header-actions">
           <Link className="secondary-button" to={`/worship-flow?sunday=${encodeURIComponent(sunday.id)}`}>Worship Flow</Link>
