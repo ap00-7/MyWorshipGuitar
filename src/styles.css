@@ -764,6 +764,41 @@ nav {
   margin: 0 0 20px;
 }
 
+.starting-chord-filter {
+  display: grid;
+  grid-template-columns: auto minmax(112px, 140px);
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 5px 6px 5px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: linear-gradient(135deg, var(--gold-wash), var(--paper) 72%);
+  color: var(--muted);
+  font: 500 9px 'DM Mono', monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.starting-chord-filter select {
+  height: 30px;
+  border: 1px solid var(--gold-line);
+  border-radius: 7px;
+  background: var(--paper);
+  color: var(--ink);
+  padding: 0 28px 0 9px;
+  font: 600 13px 'DM Sans', sans-serif;
+  text-transform: none;
+  cursor: pointer;
+}
+
+.starting-chord-filter select:focus-visible {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px var(--gold-wash);
+  outline: none;
+}
+
 .filter-button.selected, .segmented button.selected {
   background: var(--ink);
   color: var(--paper);
@@ -3398,6 +3433,10 @@ nav {
   .v5-search-row {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .starting-chord-filter {
+    grid-template-columns: 1fr 140px;
   }
 
   .primary-button,

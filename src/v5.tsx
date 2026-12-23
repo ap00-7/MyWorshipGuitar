@@ -555,11 +555,13 @@ function SongRow({ song }: { song: Song }) {
 
 export function SongLibrary({ songs, onCreate, onDuplicate, onDelete, isOwner }: { songs: Song[]; onCreate: () => void; onDuplicate: (song: Song) => void; onDelete: (song: Song) => void | Promise<void>; isOwner: boolean }) {
   const [query, setQuery] = useState('')
+  const [startingChordFilter, setStartingChordFilter] = useState('All')
   const [songToDelete, setSongToDelete] = useState<Song | null>(null)
+  const startingChords = Array.from(new Set(songs.map((song) => song.currentKey).filter(Boolean))).sort((left, right) => left.localeCompare(right, undefined, { numeric: true }))
 
   const filtered = sortSongsByTitle(songs.filter((song) => {
     const text = `${song.title} ${song.currentKey} ${song.sections.flatMap((section) => sectionChordLines(section)).join(' ')}`.toLowerCase()
-    return text.includes(query.toLowerCase())
+    return text.includes(query.toLowerCase()) && (startingChordFilter === 'All' || song.currentKey === startingChordFilter)
   }))
 
   return (
@@ -577,6 +579,13 @@ export function SongLibrary({ songs, onCreate, onDuplicate, onDelete, isOwner }:
           <Search size={16} />
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search title, starting chord, or chord" />
         </div>
+        <label className="starting-chord-filter">
+          <span>Starting chord</span>
+          <select value={startingChordFilter} onChange={(event) => setStartingChordFilter(event.target.value)} aria-label="Filter by starting chord">
+            <option value="All">All chords</option>
+            {startingChords.map((chord) => <option key={chord} value={chord}>{chord}</option>)}
+          </select>
+        </label>
       </div>
 
       <div className="v5-song-grid">
