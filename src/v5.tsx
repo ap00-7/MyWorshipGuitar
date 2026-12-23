@@ -469,10 +469,6 @@ export function HomePage({ songs, setlists, privateSessions, onCreateSong, isOwn
   const upcomingEvents = privateSessions
     .filter((session) => (isOwner || session.isPublic) && isIsoDate(session.date) && session.date >= today)
     .sort((left, right) => left.date.localeCompare(right.date) || left.name.localeCompare(right.name))
-  const upcomingEvent = upcomingEvents[0]
-  const upcomingEventDate = upcomingEvent
-    ? new Date(`${upcomingEvent.date}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
-    : ''
   const recentSongs = songs
     .slice()
     .sort((left, right) => (Date.parse(right.createdAt ?? '') || 0) - (Date.parse(left.createdAt ?? '') || 0))
@@ -497,18 +493,18 @@ export function HomePage({ songs, setlists, privateSessions, onCreateSong, isOwn
         </section>
       )}
 
-      {upcomingEvents.length > 0 && upcomingEvent && (
-        <section className="home-sunday home-event">
+      {upcomingEvents.map((upcomingEvent) => (
+        <section className="home-sunday home-event" key={upcomingEvent.id}>
           <div>
             <span className="eyebrow">Upcoming Event</span>
             <h2>{upcomingEvent.name || 'Event'}</h2>
-            <p>{upcomingEventDate}</p>
+            <p>{new Date(`${upcomingEvent.date}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
           </div>
           <Link className="primary-button" to={`/private-session?session=${encodeURIComponent(upcomingEvent.id)}`}>
             Open Event <ChevronRight size={15} />
           </Link>
         </section>
-      )}
+      ))}
 
       <div className="home-actions">
         {isOwner && <button onClick={onCreateSong}>

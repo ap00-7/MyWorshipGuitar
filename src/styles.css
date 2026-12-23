@@ -432,33 +432,27 @@ nav {
   align-items: center;
   justify-content: flex-start;
   gap: 12px;
-  padding: 10px 0 18px;
+  padding: 10px 0 4px;
   isolation: isolate;
 }
 
 .v5-home-header .brand-logo-full {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  font-size: 22px;
+  gap: 8px;
+  white-space: nowrap;
+  font-size: 24px;
   line-height: 1;
+}
+
+.v5-home-header .brand-logo-full > span {
+  display: inline-flex;
+  white-space: nowrap;
 }
 
 .v5-home-header .brand-logo-full img {
   width: 32px;
   height: 32px;
-}
-
-.v5-home-header::after {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(140, 107, 31, 0.58) 16%, var(--gold-line) 25%, var(--gold-light) 50%, var(--gold-line) 75%, rgba(140, 107, 31, 0.58) 84%, transparent);
-  content: '';
-  opacity: 0.55;
-  pointer-events: none;
 }
 
 .v5-home-header h1, .v5-page-header h1, .v5-song-header h1, .sunday-header h1 {
