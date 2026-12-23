@@ -480,13 +480,7 @@ export function HomePage({ songs, setlists, privateSessions, onCreateSong, isOwn
   return (
     <div className="page v5-home">
       <header className="v5-home-header">
-        <div>
-          <BrandLogo variant="full" size={32} />
-          <h1>
-            Your chord sheets,{' '}
-            <em>always ready.</em>
-          </h1>
-        </div>
+        <BrandLogo variant="full" size={32} />
       </header>
 
       {sunday && (

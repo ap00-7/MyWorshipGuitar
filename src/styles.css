@@ -429,11 +429,24 @@ nav {
 .v5-home-header {
   position: relative;
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 20px;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
   padding: 10px 0 18px;
   isolation: isolate;
+}
+
+.v5-home-header .brand-logo-full {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.v5-home-header .brand-logo-full img {
+  width: 32px;
+  height: 32px;
 }
 
 .v5-home-header::after {
@@ -454,10 +467,6 @@ nav {
   letter-spacing: -0.05em;
   line-height: 1.05;
   overflow-wrap: anywhere;
-}
-
-.v5-home-header > div > .brand-logo {
-  display: none;
 }
 
 .v5-home-header h1 {
@@ -1988,16 +1997,18 @@ nav {
   grid-template-columns: 58px minmax(0, 1fr);
   gap: 8px;
   align-items: stretch;
+  height: 58px;
 }
 
 .app-date-picker:has(.app-date-picker-icon-trigger) {
   width: 58px;
+  height: 58px;
 }
 
 .app-date-picker-icon-trigger {
   display: grid;
   width: 58px;
-  min-height: 58px;
+  height: 58px;
   place-items: center;
   border: 1px solid var(--gold-line);
   border-radius: 12px;
@@ -2020,7 +2031,7 @@ nav {
   align-items: center;
   gap: 12px;
   width: 100%;
-  min-height: 58px;
+  height: 58px;
   border: 1px solid var(--gold-line);
   border-radius: 12px;
   background: linear-gradient(135deg, var(--gold-wash), var(--paper) 58%);
@@ -2850,14 +2861,6 @@ nav {
   .v5-home-header, .v5-page-header, .v5-song-header, .sunday-header, .section-heading {
     flex-direction: column;
     align-items: flex-start;
-  }
-
-  .v5-home-header > div > .brand-logo {
-    display: inline-flex;
-  }
-
-  .v5-home-header h1 {
-    margin-top: 8px;
   }
 
   .home-sunday {
