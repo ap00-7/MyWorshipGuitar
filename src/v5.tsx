@@ -466,9 +466,10 @@ export function HomePage({ songs, setlists, privateSessions, onCreateSong, isOwn
   const sunday = chooseDisplayedSunday(setlists) ?? null
   const formattedDate = sunday?.date ? formatSundayDateParts(sunday.date) : null
   const today = toIsoDate(new Date())
-  const upcomingEvent = privateSessions
+  const upcomingEvents = privateSessions
     .filter((session) => (isOwner || session.isPublic) && isIsoDate(session.date) && session.date >= today)
-    .sort((left, right) => left.date.localeCompare(right.date))[0]
+    .sort((left, right) => left.date.localeCompare(right.date) || left.name.localeCompare(right.name))
+  const upcomingEvent = upcomingEvents[0]
   const upcomingEventDate = upcomingEvent
     ? new Date(`${upcomingEvent.date}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
     : ''
@@ -502,7 +503,7 @@ export function HomePage({ songs, setlists, privateSessions, onCreateSong, isOwn
         </section>
       )}
 
-      {upcomingEvent && (
+      {upcomingEvents.length > 0 && upcomingEvent && (
         <section className="home-sunday home-event">
           <div>
             <span className="eyebrow">Upcoming Event</span>
