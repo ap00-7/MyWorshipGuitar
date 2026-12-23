@@ -476,37 +476,32 @@ export function HomePage({ songs, setlists, privateSessions, onCreateSong, isOwn
         </div>
       </header>
 
-      <section className="home-sunday">
-        <div>
-          <span className="eyebrow">This Sunday</span>
-          <h2>{formattedDate
-            ? <>{formattedDate.month} {formattedDate.day}<sup>{formattedDate.suffix}</sup></>
-            : sunday?.date || sunday?.name || 'No Sunday schedule is ready yet.'}</h2>
-        </div>
-        <Link className="primary-button" to="/sunday">
-          Open Sunday <ChevronRight size={15} />
-        </Link>
-      </section>
+      {sunday && (
+        <section className="home-sunday">
+          <div>
+            <span className="eyebrow">This Sunday</span>
+            <h2>{formattedDate
+              ? <>{formattedDate.month} {formattedDate.day}<sup>{formattedDate.suffix}</sup></>
+              : sunday.date || sunday.name}</h2>
+          </div>
+          <Link className="primary-button" to="/sunday">
+            Open Sunday <ChevronRight size={15} />
+          </Link>
+        </section>
+      )}
 
-      <section className="home-sunday home-event">
-        {upcomingEvent ? (
-          <>
-            <div>
-              <span className="eyebrow">Upcoming Event</span>
-              <h2>{upcomingEvent.name || 'Event'}</h2>
-              <p>{upcomingEventDate}</p>
-            </div>
-            <Link className="primary-button" to={`/private-session?session=${encodeURIComponent(upcomingEvent.id)}`}>
-              Open Event <ChevronRight size={15} />
-            </Link>
-          </>
-        ) : (
+      {upcomingEvent && (
+        <section className="home-sunday home-event">
           <div>
             <span className="eyebrow">Upcoming Event</span>
-            <h2>No upcoming event scheduled</h2>
+            <h2>{upcomingEvent.name || 'Event'}</h2>
+            <p>{upcomingEventDate}</p>
           </div>
-        )}
-      </section>
+          <Link className="primary-button" to={`/private-session?session=${encodeURIComponent(upcomingEvent.id)}`}>
+            Open Event <ChevronRight size={15} />
+          </Link>
+        </section>
+      )}
 
       <div className="home-actions">
         {isOwner && <button onClick={onCreateSong}>
