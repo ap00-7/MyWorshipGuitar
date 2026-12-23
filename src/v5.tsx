@@ -276,8 +276,12 @@ function SavedScheduleDropdown({ value, options, onChange, label }: { value: str
   return (
     <div className="saved-schedule-dropdown" ref={rootRef}>
       <button ref={triggerRef} type="button" className={`saved-schedule-dropdown-trigger${open ? ' open' : ''}`} aria-label={label} aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((current) => !current)} onKeyDown={handleTriggerKeyDown}>
-        <span>{selected?.label ?? ''}</span>
-        <ChevronDown size={15} aria-hidden="true" />
+        <CalendarDays className="saved-schedule-dropdown-calendar" size={18} aria-hidden="true" />
+        <span className="saved-schedule-dropdown-text">
+          <small>{label}</small>
+          <strong>{selected?.label ?? ''}</strong>
+        </span>
+        <ChevronDown className="saved-schedule-dropdown-chevron" size={16} aria-hidden="true" />
       </button>
       <div className={`saved-schedule-dropdown-menu${open ? ' open' : ''}`} role="listbox" aria-label={label}>
         {options.map((option, index) => (
@@ -304,6 +308,12 @@ function SavedScheduleDropdown({ value, options, onChange, label }: { value: str
 
 const sectionTypes = ['Verse', 'Chorus', 'Bridge', 'Pre-Chorus', 'Intro'] as const
 const isSectionType = (name: string) => sectionTypes.some((sectionType) => sectionType === name)
+
+function formatScheduleDate(value: string) {
+  const date = new Date(`${value}T00:00:00`)
+  if (Number.isNaN(date.getTime())) return value
+  return date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })
+}
 
 function ConfirmDialog({ open, title, message, confirmLabel = 'Delete', cancelLabel = 'Cancel', onConfirm, onCancel }: { open: boolean; title: string; message: string; confirmLabel?: string; cancelLabel?: string; onConfirm: () => Promise<void> | void; onCancel: () => void }) {
   const cancelButtonRef = useRef<HTMLButtonElement>(null)
@@ -1658,8 +1668,7 @@ export function PrivateSessionPage({ songs, sessions, isOwner, uniqueEventDates,
   })
 
   const formatSessionDate = (value: string) => {
-    const date = new Date(`${value}T00:00:00`)
-    return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+    return formatScheduleDate(value)
   }
 
   const createSession = async () => {
@@ -1750,7 +1759,7 @@ export function PrivateSessionPage({ songs, sessions, isOwner, uniqueEventDates,
           <div className="eyebrow">Flexible schedule</div>
           <h1>Events</h1>
           <h2 className="private-session-event-name">{session.name || 'Event'}</h2>
-          <SavedScheduleDropdown value={session.id} options={sortedSessions.map((item) => ({ id: item.id, label: formatSessionDate(item.date) }))} onChange={(nextId) => { onSelectedEventIdChange(nextId); navigate(`/private-session?session=${encodeURIComponent(nextId)}`, { replace: true }) }} label="Select event date" />
+          <SavedScheduleDropdown value={session.id} options={sortedSessions.map((item) => ({ id: item.id, label: formatSessionDate(item.date) }))} onChange={(nextId) => { onSelectedEventIdChange(nextId); navigate(`/private-session?session=${encodeURIComponent(nextId)}`, { replace: true }) }} label="Event date" />
           {isOwner && editing && <label className="private-session-name-field">Event Name<input type="text" value={sessionName} placeholder="Event" onChange={(event) => { setSessionName(event.target.value); sessionNameDirty.current = true; setSessionNameError('') }} /><button type="button" className="secondary-button" onClick={() => void saveSessionName()} disabled={isSavingSessionName}>{isSavingSessionName ? 'Saving...' : 'Save'}</button>{sessionNameError && <span className="form-error" role="alert">{sessionNameError}</span>}</label>}
           {isOwner && editing && <label className="private-session-date-field">Date<AppDatePicker value={session.date} label="Event date" onChange={(nextDate) => { if (nextDate) void onUpdate({ ...session, date: nextDate }) }} /></label>}
         </div>
@@ -1888,7 +1897,7 @@ export function SundayPageV5({ songs, setlists, settings, onCreate, onUpdate, on
         <div>
           <div className="eyebrow">This week's worship service</div>
           <h1>Sunday Service</h1>
-          <SavedScheduleDropdown value={sunday.id} options={sundaySetlists.map((item) => ({ id: item.id, label: formatSundayTitle(item.date) }))} onChange={setSelectedSundayId} label="Select Sunday schedule" />
+          <SavedScheduleDropdown value={sunday.id} options={sundaySetlists.map((item) => ({ id: item.id, label: formatScheduleDate(item.date) }))} onChange={setSelectedSundayId} label="Sunday schedule" />
           {isOwner && editing && <AppDatePicker value={sunday.date} label="Sunday date" sundaysOnly onChange={(nextDate) => {
             const validDate = toIsoDate(nextDate)
             if (validDate && isSundayIso(validDate)) void onUpdate({ ...sunday, date: validDate })
