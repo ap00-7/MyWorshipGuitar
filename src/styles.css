@@ -450,6 +450,10 @@ nav {
   white-space: nowrap;
 }
 
+.v5-home-header .brand-logo-full b {
+  display: inline;
+}
+
 .v5-home-header .brand-logo-full img {
   width: 32px;
   height: 32px;
@@ -1990,13 +1994,14 @@ nav {
   display: grid;
   grid-template-columns: 58px minmax(0, 1fr);
   gap: 8px;
-  align-items: stretch;
+  align-items: center;
   height: 58px;
 }
 
-.app-date-picker:has(.app-date-picker-icon-trigger) {
+.saved-schedule-dropdown-control > .app-date-picker {
   width: 58px;
   height: 58px;
+  margin: 0;
 }
 
 .app-date-picker-icon-trigger {
@@ -2669,10 +2674,17 @@ nav {
   }
 
   .saved-schedule-dropdown,
-  .app-date-picker,
   .private-session-date-field {
     width: 100%;
     max-width: none;
+  }
+
+  .saved-schedule-dropdown-control > .app-date-picker {
+    width: 58px;
+  }
+
+  .saved-schedule-dropdown-control {
+    width: 100%;
   }
 
   .saved-schedule-dropdown-trigger,
