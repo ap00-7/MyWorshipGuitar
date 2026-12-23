@@ -450,9 +450,16 @@ const renderChordLine = (line: string, interval: number, notation: Notation, sim
   return <span className="chord-token">{formatTransposedChordLine(line, interval, notation, simplifyValue)}</span>
 }
 
-export function HomePage({ songs, setlists, onCreateSong, isOwner }: { songs: Song[]; setlists: Setlist[]; onCreateSong: () => void; isOwner: boolean }) {
+export function HomePage({ songs, setlists, privateSessions, onCreateSong, isOwner }: { songs: Song[]; setlists: Setlist[]; privateSessions: PrivateSession[]; onCreateSong: () => void; isOwner: boolean }) {
   const sunday = chooseDisplayedSunday(setlists) ?? null
   const formattedDate = sunday?.date ? formatSundayDateParts(sunday.date) : null
+  const today = toIsoDate(new Date())
+  const upcomingEvent = privateSessions
+    .filter((session) => (isOwner || session.isPublic) && isIsoDate(session.date) && session.date >= today)
+    .sort((left, right) => left.date.localeCompare(right.date))[0]
+  const upcomingEventDate = upcomingEvent
+    ? new Date(`${upcomingEvent.date}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+    : ''
   const recentSongs = songs
     .slice()
     .sort((left, right) => (Date.parse(right.createdAt ?? '') || 0) - (Date.parse(left.createdAt ?? '') || 0))
@@ -479,6 +486,26 @@ export function HomePage({ songs, setlists, onCreateSong, isOwner }: { songs: So
         <Link className="primary-button" to="/sunday">
           Open Sunday <ChevronRight size={15} />
         </Link>
+      </section>
+
+      <section className="home-sunday home-event">
+        {upcomingEvent ? (
+          <>
+            <div>
+              <span className="eyebrow">Upcoming Event</span>
+              <h2>{upcomingEvent.name || 'Event'}</h2>
+              <p>{upcomingEventDate}</p>
+            </div>
+            <Link className="primary-button" to={`/private-session?session=${encodeURIComponent(upcomingEvent.id)}`}>
+              Open Event <ChevronRight size={15} />
+            </Link>
+          </>
+        ) : (
+          <div>
+            <span className="eyebrow">Upcoming Event</span>
+            <h2>No upcoming event scheduled</h2>
+          </div>
+        )}
       </section>
 
       <div className="home-actions">

@@ -700,7 +700,7 @@ export default function App() {
       <main ref={mainRef} className="main">
         {error && <div className="app-error" role="alert">{error}</div>}
         <Routes>
-          <Route path="/" element={<HomePage songs={songs} setlists={setlists} onCreateSong={createSong} isOwner={isOwner} />} />
+          <Route path="/" element={<HomePage songs={songs} setlists={setlists} privateSessions={privateSessions} onCreateSong={createSong} isOwner={isOwner} />} />
           <Route path="/songs" element={<SongLibrary songs={songs} onCreate={createSong} onDuplicate={duplicateSong} onDelete={deleteSong} isOwner={isOwner} />} />
           <Route path="/songs/new" element={isOwner ? <SongEditor key="new-song" songs={songs} onSave={saveSong} onDelete={deleteSong} /> : <ReadOnlyPage />} />
           <Route path="/songs/:songId/edit" element={isOwner ? <SongEditor key={`${location.pathname}`} songs={songs} onSave={saveSong} onDelete={deleteSong} /> : <ReadOnlyPage />} />
@@ -712,7 +712,7 @@ export default function App() {
           <Route path="/settings" element={<SettingsPageV5 settings={settings} onSettings={setSettings} />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/owner" element={<OwnerLogin />} />
-          <Route path="*" element={<HomePage songs={songs} setlists={setlists} onCreateSong={createSong} isOwner={isOwner} />} />
+          <Route path="*" element={<HomePage songs={songs} setlists={setlists} privateSessions={privateSessions} onCreateSong={createSong} isOwner={isOwner} />} />
         </Routes>
       </main>
     </div>
