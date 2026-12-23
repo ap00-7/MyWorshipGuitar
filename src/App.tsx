@@ -520,7 +520,7 @@ export default function App() {
   }
   const updateContextStartingChord = async (context: 'sunday' | 'private-session', contextId: string, songId: string, startingChord: string | null) => {
     try {
-      if (!isOwner) throw new Error('Only the owner can set a starting chord.')
+      if (!isOwner) throw new Error('Only the owner can set a chart key.')
       const assignment = context === 'sunday'
         ? setlists.find((item) => item.id === contextId)
         : privateSessions.find((item) => item.id === contextId)
@@ -532,7 +532,7 @@ export default function App() {
         const savedChord = context === 'sunday'
           ? snapshot.setlists.find((item) => item.id === contextId)?.startingChordOverrides?.[songId] ?? null
           : snapshot.privateSessions.find((item) => item.id === contextId)?.startingChordOverrides?.[songId] ?? null
-        if (savedChord !== startingChord) throw new Error('The starting chord was saved but could not be verified.')
+        if (savedChord !== startingChord) throw new Error('The chart key was saved but could not be verified.')
       } else {
         const updateOverrides = (overrides: Record<string, string> | undefined) => {
           const next = { ...overrides }
@@ -548,15 +548,15 @@ export default function App() {
       }
       setError('')
     } catch (saveError) {
-      const message = saveError instanceof Error ? saveError.message : 'Unable to save the starting chord.'
-      console.error('Unable to save assignment starting chord', { context, contextId, songId, error: saveError })
+      const message = saveError instanceof Error ? saveError.message : 'Unable to save the chart key.'
+      console.error('Unable to save assignment chart key', { context, contextId, songId, error: saveError })
       setError(message)
       throw saveError instanceof Error ? saveError : new Error(message)
     }
   }
   const updateFlowStartingChord = async (context: 'worship' | 'event', flowId: string, occurrenceIndex: number, songId: string, startingChord: string | null) => {
     try {
-      if (!isOwner) throw new Error('Only the owner can set a Flow starting chord.')
+      if (!isOwner) throw new Error('Only the owner can set a Flow chart key.')
       const flowIds = context === 'worship' ? worshipFlows[flowId] : eventFlows[flowId]
       if (flowIds?.[occurrenceIndex] !== songId) throw new Error('This song copy is no longer in the selected Flow.')
       if (supabaseConfigured) {
@@ -566,7 +566,7 @@ export default function App() {
         const savedChord = context === 'worship'
           ? snapshot.worshipFlowStartingChords[flowId]?.[String(occurrenceIndex)] ?? null
           : snapshot.eventFlowStartingChords[flowId]?.[String(occurrenceIndex)] ?? null
-        if (savedChord !== startingChord) throw new Error('The Flow starting chord was saved but could not be verified.')
+        if (savedChord !== startingChord) throw new Error('The Flow chart key was saved but could not be verified.')
       } else {
         const updatePreferences = (preferences: WorshipFlowStartingChordPreferences) => startingChord
           ? setWorshipFlowStartingChord(preferences, flowId, occurrenceIndex, startingChord)
@@ -576,8 +576,8 @@ export default function App() {
       }
       setError('')
     } catch (saveError) {
-      const message = saveError instanceof Error ? saveError.message : 'Unable to save the Flow starting chord.'
-      console.error('Unable to save Flow starting chord', { context, flowId, occurrenceIndex, songId, error: saveError })
+      const message = saveError instanceof Error ? saveError.message : 'Unable to save the Flow chart key.'
+      console.error('Unable to save Flow chart key', { context, flowId, occurrenceIndex, songId, error: saveError })
       setError(message)
       throw saveError instanceof Error ? saveError : new Error(message)
     }

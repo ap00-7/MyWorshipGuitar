@@ -311,7 +311,7 @@ export function SongLibrary({ songs, onCreate, onDuplicate, onDelete, isOwner }:
       <div className="v5-search-row">
         <div className="search">
           <Search size={16} />
-          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search title, starting chord, or chord" />
+          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search title, chart key, or chord" />
         </div>
       </div>
 
@@ -323,7 +323,7 @@ export function SongLibrary({ songs, onCreate, onDuplicate, onDelete, isOwner }:
               <div>
                 <h2>{song.title}</h2>
                 <div className="song-facts">
-                  Starting Chord <b>{song.currentKey}</b> · Capo <b>{song.capo}</b>
+                  Chart key <b>{song.currentKey}</b> · Capo <b>{song.capo}</b>
                 </div>
               </div>
             </Link>
@@ -483,7 +483,7 @@ export function SongPage({ songs, setlists, privateSessions, settings, isOwner, 
       setPendingStartingChord(currentKey)
       setStartingChordEditorOpen(false)
     } catch (saveError) {
-      setStartingChordError(saveError instanceof Error ? saveError.message : 'Unable to save the starting chord.')
+      setStartingChordError(saveError instanceof Error ? saveError.message : 'Unable to save the chart key.')
     } finally {
       setStartingChordSaving(false)
     }
@@ -547,7 +547,7 @@ export function SongPage({ songs, setlists, privateSessions, settings, isOwner, 
           <div className="eyebrow">Chord sheet</div>
           <h1>{song.title}</h1>
           <div className="song-tags">
-            <span>Starting Chord {viewKey1}</span>
+            <span>Chart key {viewKey1}</span>
             <span>{guitar === 2
               ? `Guitar 2: ${shapeKey} shapes${selectedCapo ? ` · sounds ${capoAdjustedShapeLabel}` : ''}`
               : `Guitar 1: ${capoAdjustedShapeLabel} shapes`}</span>
@@ -561,16 +561,16 @@ export function SongPage({ songs, setlists, privateSessions, settings, isOwner, 
             to={`/songs/${song.id}/edit${location.search}`}
             state={{ returnTo: context === 'songs' ? '/songs' : `${location.pathname}${location.search}` }}
           >Edit</Link>}
-          {canSetStartingChord && <button className="secondary-button" onClick={() => { setPendingStartingChord(savedStartingChord ?? song.key); setStartingChordError(''); setStartingChordEditorOpen((open) => !open) }}>Set Starting Chord</button>}
+          {canSetStartingChord && <button className="secondary-button" onClick={() => { setPendingStartingChord(savedStartingChord ?? song.key); setStartingChordError(''); setStartingChordEditorOpen((open) => !open) }}>Set Chart Key</button>}
           {canSetStartingChord && <button className="secondary-button" onClick={() => { setPendingCapo(savedCapo ?? null); setCapoError(''); setCapoEditorOpen((open) => !open) }}>Set Capo</button>}
         </div>
       </header>
 
       {canSetStartingChord && startingChordEditorOpen && (
-        <section className="starting-chord-editor" aria-label="Set starting chord">
+        <section className="starting-chord-editor" aria-label="Set chart key">
           <div>
-            <strong>Current starting chord: {savedStartingChord ?? song.key}</strong>
-            <label htmlFor="context-starting-chord">Choose a starting chord</label>
+            <strong>Current chart key: {savedStartingChord ?? song.key}</strong>
+            <label htmlFor="context-starting-chord">Choose a chart key</label>
             <select id="context-starting-chord" value={pendingStartingChord} onChange={(event) => setPendingStartingChord(event.target.value)} disabled={startingChordSaving}>
               {startingChordOptions.map((key) => <option key={key} value={key}>{key}</option>)}
             </select>
@@ -606,7 +606,7 @@ export function SongPage({ songs, setlists, privateSessions, settings, isOwner, 
       <div className="song-key-bar">
         <strong>{guitar === 1 ? viewKey1 : shapeKey}</strong>
         <small>{guitar === 1
-          ? `Starting chord ${viewKey1} · Guitar 1`
+          ? `Chart key ${viewKey1} · Guitar 1`
           : `Guitar 2 shape ${shapeKey} · sounds ${capoAdjustedShapeLabel}`}</small>
         <button onClick={() => updateKey(-1)}>−1</button>
         <button onClick={() => {
@@ -617,7 +617,7 @@ export function SongPage({ songs, setlists, privateSessions, settings, isOwner, 
           }
         }}>Original</button>
         <button onClick={() => updateKey(1)}>＋1</button>
-        <select value={activeDisplayKey} onChange={(event) => handleKeySelect(event.target.value)} aria-label="Select starting chord">
+        <select value={activeDisplayKey} onChange={(event) => handleKeySelect(event.target.value)} aria-label="Select chart key">
           {(guitar === 1 ? keyOptions : guitar2SelectorKeys).map((key) => <option key={key} value={key}>{key}</option>)}
         </select>
         <div className="guitar-switch">
@@ -795,7 +795,7 @@ export function SongEditor({ songs, onSave, onDelete }: { songs: Song[]; onSave:
       return
     }
     if (!key) {
-      window.alert('Select a starting chord.')
+      window.alert('Select a chart key.')
       return
     }
     if (sections.some((section) => (section.chordText.trim() || section.guitar2ChordText?.trim()) && !section.name.trim())) {
@@ -998,9 +998,9 @@ export function SongEditor({ songs, onSave, onDelete }: { songs: Song[]; onSave:
 
         <div className="form-row">
           <label>
-            Starting Chord
+            Chart key
             <select value={key} onChange={(event) => setKey(event.target.value)}>
-            <option value="">Select a starting chord</option>
+            <option value="">Select a chart key</option>
               {startingChordOptions.map((item) => <option key={item} value={item}>{item}</option>)}
             </select>
           </label>
@@ -1298,7 +1298,7 @@ export function AboutPage() {
 
         <section className="about-section">
           <h2>Building the song library</h2>
-          <p>Each song stores a title, original starting chord, capo settings, chord sections, optional performance notes, an optional YouTube reference, and an optional chord-chart image. The editor lets the owner add, label, duplicate, remove, and reorder sections; chord text is entered in each section. Guitar 2 chord text can be left to the app's suggested arrangement or customized in the editor.</p>
+          <p>Each song stores a title, original chart key, capo settings, chord sections, optional performance notes, an optional YouTube reference, and an optional chord-chart image. The editor lets the owner add, label, duplicate, remove, and reorder sections; chord text is entered in each section. Guitar 2 chord text can be left to the app's suggested arrangement or customized in the editor.</p>
           <p>To bring in a printed chart, upload a PNG, JPG, or WEBP image. The app attempts English text recognition, identifies likely section headings and chord lines, and presents the detected text for review and editing before import. Recognition can misread chord names or timing marks, so check the preview before importing. The image can also be kept as part of the song and displayed on its chord sheet.</p>
           <p>Saving a song writes the edited song information; merely changing the displayed key while reading a song does not rewrite its saved chord text. The YouTube reference opens separately from the app.</p>
         </section>
@@ -1310,10 +1310,10 @@ export function AboutPage() {
             <li><strong>Transpose:</strong> Use the key selector or −1 / +1 to change the displayed key by semitone. Original returns to the song's original key for the current view.</li>
             <li><strong>Guitar 1 and Guitar 2:</strong> Switch between the song's chord shapes and a compatible Guitar 2 arrangement. Guitar 2 options account for the selected key and capo; owner-edited custom Guitar 2 chords are used when present.</li>
             <li><strong>Chord size:</strong> Use A− and A+ on the song sheet to adjust its chord text for that view. This control is separate from the Flow size controls.</li>
-            <li><strong>Context-specific settings:</strong> When a song is opened from a Sunday or Event, the owner can set a starting chord or capo for that assignment. These settings apply to that schedule or event, not to the song everywhere. Resetting or clearing the override returns to the song's original setting.</li>
+            <li><strong>Context-specific settings:</strong> When a song is opened from a Sunday or Event, the owner can set a chart key or capo for that assignment. These settings apply to that schedule or event, not to the song everywhere. Resetting or clearing the override returns to the song's original setting.</li>
             <li><strong>Moving through a set:</strong> When opened from a Sunday or Event, use the back control to return to that schedule; on supported touch devices, horizontal swipes can move between its assigned songs.</li>
           </ul>
-          <p>Key and capo choices on an assignment are saved separately from the song's master chord sheet. This allows one song to use different starting chords or capos in different services.</p>
+          <p>Key and capo choices on an assignment are saved separately from the song's master chord sheet. This allows one song to use different chart keys or capos in different services.</p>
         </section>
 
         <section className="about-section">
@@ -1326,7 +1326,7 @@ export function AboutPage() {
         <section className="about-section">
           <h2>Worship Flow and Event Flow</h2>
           <p>A Flow is a performance order, separate from the Sunday or Event's assigned-song list. It can include selected assigned songs, in an order chosen for performing. The owner opens <strong>Manage flow</strong> to include or remove songs, move songs up or down, and add another copy of a song. Flow list changes save automatically. Editing a Flow does not reorder the underlying Sunday or Event schedule.</p>
-          <p>Each occurrence in a Flow can have its own starting chord. The original control restores the song's original chord for that copy; setting one copy does not change another copy. The Event Flow also lets users open available chord diagrams to see fingering, notes, and difficulty.</p>
+          <p>Each occurrence in a Flow can have its own chart key. The original control restores the song's original chart key for that copy; setting one copy does not change another copy. The Event Flow also lets users open available chord diagrams to see fingering, notes, and difficulty.</p>
           <p>Use A− and A+ in a Flow to resize its chord text. Worship Flow and Event Flow keep separate size preferences in this browser. Flow screens are designed for performance use and request a screen wake lock when the browser/device supports it; the operating system may still turn the screen off.</p>
         </section>
 
@@ -1826,7 +1826,7 @@ function WorshipFlowPerformance({ songs, flowId, startingChords, capoOverrides, 
             </div>
             {canEditStartingChord ? <div className="worship-flow-starting-chord-controls">
               <button className="worship-flow-original" type="button" onClick={() => onStartingChordReset(flowId, songIndex, song.id)} aria-label={`Restore original chords for ${song.title}, copy ${songIndex + 1}`}>Original</button>
-              <select className="worship-flow-starting-chord" value={startingChord} onChange={(event) => onStartingChordChange(flowId, songIndex, song.id, event.target.value)} aria-label={`Starting chord for ${song.title}, copy ${songIndex + 1}`}>
+              <select className="worship-flow-starting-chord" value={startingChord} onChange={(event) => onStartingChordChange(flowId, songIndex, song.id, event.target.value)} aria-label={`Chart key for ${song.title}, copy ${songIndex + 1}`}>
                 {keyOptions.map((key) => <option key={key} value={key}>{key}</option>)}
               </select>
             </div> : <span className="worship-flow-starting-chord-display">{startingChord}</span>}

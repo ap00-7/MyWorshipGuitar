@@ -327,7 +327,7 @@ export async function setWorshipFlowSongStartingChord(sundayId: string, position
     p_song_id: songId,
     p_starting_chord_override: startingChord,
   })
-  throwIfError(error, 'Unable to save the Worship Flow starting chord.')
+  throwIfError(error, 'Unable to save the Worship Flow chart key.')
 }
 
 export async function setEventFlowSongStartingChord(sessionId: string, position: number, songId: string, startingChord: string | null) {
@@ -338,7 +338,7 @@ export async function setEventFlowSongStartingChord(sessionId: string, position:
     p_song_id: songId,
     p_starting_chord_override: startingChord,
   })
-  throwIfError(error, 'Unable to save the Event Flow starting chord.')
+  throwIfError(error, 'Unable to save the Event Flow chart key.')
 }
 
 export async function setSundaySongStartingChord(sundayId: string, songId: string, startingChord: string | null) {
@@ -349,7 +349,7 @@ export async function setSundaySongStartingChord(sundayId: string, songId: strin
     .eq('song_id', songId)
     .select('song_id')
     .maybeSingle()
-  throwIfError(error, 'Unable to save the Sunday starting chord.')
+  throwIfError(error, 'Unable to save the Sunday chart key.')
   if (!data) throw new Error('This song is no longer assigned to the selected Sunday.')
 }
 
@@ -361,7 +361,7 @@ export async function setEventSongStartingChord(sessionId: string, songId: strin
     .eq('song_id', songId)
     .select('song_id')
     .maybeSingle()
-  throwIfError(error, 'Unable to save the Event starting chord.')
+  throwIfError(error, 'Unable to save the Event chart key.')
   if (!data) throw new Error('This song is no longer assigned to the selected Event.')
 }
 
