@@ -203,6 +203,135 @@ img { max-width: 100%; display: block; }
   }
 }
 
+.pwa-announcement {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 1200;
+  width: min(390px, calc(100vw - 32px));
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 14px;
+  padding: 18px;
+  color: #f3ead8;
+  background: linear-gradient(145deg, rgba(29, 26, 22, 0.98), rgba(17, 17, 15, 0.98));
+  border: 1px solid rgba(212, 175, 55, 0.38);
+  border-radius: 16px;
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.48);
+  backdrop-filter: blur(14px);
+  animation: pwa-announcement-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pwa-announcement-close {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  color: #a79f91;
+  background: transparent;
+  font-size: 21px;
+  line-height: 1;
+}
+
+.pwa-announcement-logo {
+  width: 72px;
+  height: 72px;
+  align-self: start;
+  padding: 5px;
+  border: 1px solid rgba(212, 175, 55, 0.38);
+  border-radius: 50%;
+  opacity: 0;
+  transform: scale(0.82);
+  clip-path: circle(0% at 50% 50%);
+  animation: pwa-logo-form 800ms 120ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.pwa-announcement-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 50%;
+}
+
+.pwa-announcement-copy {
+  min-width: 0;
+  padding-right: 18px;
+}
+
+.pwa-announcement-copy h2 {
+  margin: 1px 0 6px;
+  color: #d8bc7a;
+  font-family: 'Playfair Display', serif;
+  font-size: 18px;
+  line-height: 1.15;
+}
+
+.pwa-announcement-copy p {
+  margin: 0;
+  color: #c9c1b3;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.pwa-announcement-copy .pwa-announcement-instructions,
+.pwa-announcement-copy .pwa-announcement-status {
+  margin-top: 8px;
+  color: #e2d2ad;
+}
+
+.pwa-announcement-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 2px;
+}
+
+.pwa-announcement-actions button {
+  min-height: 36px;
+  padding: 8px 13px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.pwa-announcement-primary {
+  border: 1px solid #d4af37;
+  color: #171512;
+  background: #d4af37;
+}
+
+.pwa-announcement-secondary {
+  border: 1px solid #39332b;
+  color: #d7d0c4;
+  background: transparent;
+}
+
+@keyframes pwa-announcement-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes pwa-logo-form {
+  to { opacity: 1; transform: scale(1); clip-path: circle(50% at 50% 50%); }
+}
+
+@media (max-width: 640px) {
+  .pwa-announcement {
+    right: 16px;
+    bottom: calc(78px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pwa-announcement,
+  .pwa-announcement-logo {
+    animation-duration: 1ms;
+  }
+}
+
 .nav-label {
   color: var(--gold);
   font: 500 10px 'DM Mono', monospace;

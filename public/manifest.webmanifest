@@ -1,6 +1,6 @@
 {
-  "name": "Worship Guitar",
-  "short_name": "Worship Guitar",
+  "name": "Worship App Guitar",
+  "short_name": "Worship App Guitar",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0b0b0a",

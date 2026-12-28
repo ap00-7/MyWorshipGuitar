@@ -9,6 +9,7 @@ import { formatSundayTitle, isSundayIso, nextUnusedSundayIso, toIsoDate, upcomin
 import { AboutPage, EventFlowPage, HomePage, PrivateSessionPage, SettingsPageV5, SongEditor, SongLibrary, SongPage, SundayPageV5, WorshipFlowPage } from './v5'
 import { orderedEventFlowIds, orderedWorshipFlowIds, reconcileWorshipFlowStartingChords, resetWorshipFlowStartingChord, setWorshipFlowStartingChord, type WorshipFlowStartingChordPreferences } from './worshipFlow'
 import { BrandLogo } from './components/BrandLogo'
+import { PwaInstallAnnouncement } from './components/PwaInstallAnnouncement'
 
 const seedSetlists: Setlist[] = [{ id: 'sunday', name: 'Sunday Morning', date: 'This Sunday', description: 'A simple set for gathered worship.', songIds: demoSongs.map((song) => song.id) }]
 
@@ -697,6 +698,7 @@ export default function App() {
   return (
     <div className={`app${location.pathname === '/worship-flow' ? ' app-worship-flow' : ''}${location.pathname === '/event-flow' ? ' app-event-flow' : ''}`}>
       <Sidebar items={publicNav} isOwner={isOwner} onSignOut={signOut} />
+      <PwaInstallAnnouncement isOwner={isOwner} />
       <main ref={mainRef} className="main">
         {error && <div className="app-error" role="alert">{error}</div>}
         <Routes>
