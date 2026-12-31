@@ -1,8 +1,19 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 
 import { formatTransposedChordLine, noteIndex } from '../src/music.ts'
 import { getWorshipFlowStartingChord, moveWorshipFlowSong, orderedWorshipFlowIds, resetWorshipFlowStartingChord, selectWorshipFlowSong, setWorshipFlowStartingChord } from '../src/worshipFlow.ts'
+
+test('Sunday Schedule tables are subscribed to shared Realtime refresh', () => {
+  const app = readFileSync('src/App.tsx', 'utf8')
+  const migration = readFileSync('supabase/migrations/20261231101000_sunday_schedule_realtime.sql', 'utf8')
+
+  assert.match(app, /table: 'sundays'/)
+  assert.match(app, /table: 'sunday_songs'/)
+  assert.match(migration, /alter publication supabase_realtime add table public\.sundays/)
+  assert.match(migration, /alter publication supabase_realtime add table public\.sunday_songs/)
+})
 
 test('Worship Flow keeps only scheduled songs in its independent saved order', () => {
   assert.deepEqual(
